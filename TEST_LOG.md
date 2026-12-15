@@ -58,7 +58,33 @@
 | Audio context running after Begin; output level | Too quiet (0.008) → rebalanced → peak 0.13 PASS |
 | Console errors | none |
 
+## Phase 03 (2026-12-15)
+
+### Automated, 42 passing (+9)
+- abilities.test.ts: exactly the 14 requested species, 14 unique abilities; every animal has ≥2 facts, ≥2 pet lines, feed and play lines; every ability solves ≥2 spots and ≤ half; spots in real regions; each accepted ability has distinct outcome text; solve grants reward once; wrong ability doesn't solve.
+- dialogue.test.ts: if/else routing. content.test.ts: else-links resolve.
+
+### Browser
+| Check | Result |
+|---|---|
+| Fog lifts via compass conversation; walking on enters the sanctuary automatically | PASS |
+| Arrival conversation; 14 animals present | PASS |
+| Animal lineup: all distinct and readable | PASS after fix: axolotl bubble far too large (scale bug) |
+| Animal prompt "<Name> the <species>"; card opens | PASS |
+| Card covered the animal | FAIL → camera lifts while card is open → PASS |
+| Pet → love face, hearts, reaction, counter | PASS |
+| Choose Bhalu: conversation, badge, objective with name and gift | PASS |
+| Companion follows; senses hut spot (badge glow); Gentle Strength opens it; map fragment granted | PASS |
+| Wrong gift at pond: "needs a different kind of gift" + spotSeen flag | PASS |
+| Switch to Meownie: Bhalu returns to herd and can be met again | PASS |
+| Reload keeps companion; companion travels to Willowbrook and the meadow | PASS |
+| Meownie at symbol stone: brass key | PASS |
+| Little walk: Comet follows | PASS |
+| East gate: choice offered; "stay" keeps choice open | PASS |
+| Note: scripted sequences are async; manual frame-stepping must continue until `cutscene` clears | — |
+
 ### Not yet tested
 - Settings text-size slider, new music/nature toggles by clicking.
+- Every one of the 14 abilities in the browser (2 done there; all 14 covered by unit tests on data + shared code path).
 - Real-time wind/particle smoothness in a foreground tab.
 - Touch input on a physical device.

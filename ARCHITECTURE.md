@@ -57,5 +57,14 @@ tests/          Vitest specs for core/world
 - `ui/Hud.ts`: title screen, conversation player with numbered choices (keys 1–9), objective line, cinematic mode, screen fades.
 - WorldScene: `cutscene` flag owns input; exits trigger fade → `scene.restart()` with the new region; locked exits play a line or conversation.
 
-## Planned systems (later phases)
-Companion system (03), Inventory + chairs (04), Camp (05), Investigation engine (06–07), Garden + crafting (08), Incidents + rest activities (09), Cinematic sequencer (02, extended in 10).
+## Added in Phase 03
+- `data/animals.ts`: 14 `AnimalDef`s (look params, personality, ability, home, food, facts, pet/feed/play/walk/choose lines).
+- `render/animalArt.ts`: one parametric painter (body patterns, 10 ear types, 12 tail types, masks, horns, mane) + 5 expression faces; `render/sanctuaryArt.ts`.
+- `characters/AnimalRig.ts`: side-view body flips by direction; head stays front-facing; poses stand/walk/sit/sleep; actions (pet, feed, hop, spin, sniff, ears, dig, stomp, push, climb, run, dive, squeeze, paw, approach) as promises; `burst()` hearts/sparkles/dirt.
+- `systems/Wildlife.ts`: `WildlifeSystem` (roam near home, sleep by night, nocturnal species inverted, look at visitors, little walks) and `Companion` (follows along the walked trail, sits, naps).
+- `core/Abilities.ts` + `data/abilitySpots.ts`: ability ids/info, spots with per-ability outcomes, `useAbility()` (pure, tested).
+- `story/companionStory.ts`: animal card flow, choosing/switching, using the gift (walk to spot → animation → conversation → reward).
+- `ui/AnimalCard.ts`: animal card + companion badge (Q key or tap).
+- Dialogue nodes now support `else`. Interactables can `follow` a moving object.
+
+## Planned systems (later phases) Inventory + chairs (04), Camp (05), Investigation engine (06–07), Garden + crafting (08), Incidents + rest activities (09), Cinematic sequencer (02, extended in 10).

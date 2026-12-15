@@ -13,6 +13,7 @@ describe('content integrity', () => {
       expect(c.nodes[c.start], `${c.id} start`).toBeDefined();
       for (const [id, n] of Object.entries(c.nodes)) {
         if (n.next) expect(c.nodes[n.next], `${c.id}.${id} -> ${n.next}`).toBeDefined();
+        if (n.else) expect(c.nodes[n.else], `${c.id}.${id} else -> ${n.else}`).toBeDefined();
         for (const ch of n.choices ?? []) if (ch.next) expect(c.nodes[ch.next], `${c.id}.${id} choice -> ${ch.next}`).toBeDefined();
       }
     }

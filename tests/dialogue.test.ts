@@ -72,6 +72,21 @@ describe('DialogueRunner', () => {
     expect(r.resolvedText()).toBe('default');
   });
 
+  it('if/else routes to different branches', () => {
+    const c: Conversation = {
+      id: 'ie', start: 'a',
+      nodes: {
+        a: { speaker: 'narration', text: 'yes-branch', if: { flag: 'k' }, else: 'b', next: 'end' },
+        b: { speaker: 'narration', text: 'no-branch', next: 'end' },
+        end: { speaker: 'narration', text: 'end' },
+      },
+    };
+    const st = createInitialState();
+    expect(new DialogueRunner(c, st).current?.text).toBe('no-branch');
+    st.story.flags.k = true;
+    expect(new DialogueRunner(c, st).current?.text).toBe('yes-branch');
+  });
+
   it('a broken next id ends the conversation instead of crashing', () => {
     const st = createInitialState();
     const r = new DialogueRunner({ id: 'x', start: 'a', nodes: { a: { speaker: 'neilu', text: 'hi', next: 'missing' } } }, st);

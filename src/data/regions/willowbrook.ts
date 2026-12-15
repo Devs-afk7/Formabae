@@ -46,6 +46,7 @@ export const willowbrook: RegionDef = {
     { kind: 'ellipse', x: 2200, y: 700, rx: 10, ry: 6, tag: 'tree' },
     { kind: 'ellipse', x: 2500, y: 1400, rx: 10, ry: 6, tag: 'tree' },
     { kind: 'ellipse', x: 900, y: 1180, rx: 10, ry: 6, tag: 'rock' }, // signpost
+    { kind: 'ellipse', x: 640, y: 1470, rx: 46, ry: 10, tag: 'rock' }, // fallen log
   ],
   props: [
     { type: 'birch0', x: 420, y: 900 },
@@ -55,6 +56,7 @@ export const willowbrook: RegionDef = {
     { type: 'birch1', x: 2200, y: 700 },
     { type: 'birch0', x: 2500, y: 1400, scale: 1.05 },
     { type: 'bridge', x: 1492, y: 1153 },
+    { type: 'log', x: 640, y: 1480, scale: 1.1 },
     { type: 'signpost', x: 900, y: 1180, interact: 'brook_signpost' },
     { type: 'steppingStones', x: 1610, y: 1600, interact: 'brook_stepping_stones' },
     { type: 'fogbank', x: 2830, y: 900, interact: 'brook_fog' },

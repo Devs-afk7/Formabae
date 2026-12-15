@@ -18,6 +18,12 @@ import { audio } from '../audio/AudioManager';
 import { Director } from '../story/Director';
 import { runOpening } from '../story/opening';
 import { refreshObjective } from '../story/objectives';
+import { WildlifeSystem, Companion } from '../systems/Wildlife';
+import { getAnimal, type AnimalDef } from '../data/animals';
+import { AnimalRig } from '../characters/AnimalRig';
+import { openAnimal, useCompanionAbility, nearestSpot } from '../story/companionStory';
+import { REGIONS } from '../data/regions';
+import { nearestWalkable } from '../world/Region';
 
 const INV = 1 / TEX;
 
@@ -43,6 +49,14 @@ export class WorldScene extends Phaser.Scene {
   private transitioning = false;
   private lockedCooldown = 0;
   private fog: Phaser.GameObjects.Image[] = [];
+  wildlife?: WildlifeSystem;
+  companion?: Companion;
+  /** animal whose card is open (holds still) */
+  focusAnimal: string | null = null;
+  /** set by the animal card when "choose" is pressed */
+  pendingChoose: string | null = null;
+  private senseTimer = 0;
+  private sparkleTimer = 0;
 
   constructor() {
     super('world');
@@ -95,6 +109,20 @@ export class WorldScene extends Phaser.Scene {
     this.pair.setReducedMotion(st.settings.reducedMotion);
     this.controller = new PlayerController(this, r);
     this.director = new Director(this, this.pair);
+    this.director.cueHandler = (cue) => this.onCue(cue);
+
+    // wildlife and the travelling companion
+    this.wildlife = undefined;
+    this.companion = undefined;
+    if (r.id === 'sanctuary') {
+      this.wildlife = new WildlifeSystem(this, r, st.companion.id);
+      for (const ro of this.wildlife.roamers) this.registerAnimal(ro.rig.def.id);
+    }
+    const compDef = getAnimal(st.companion.id);
+    if (compDef) this.companion = new Companion(this, compDef, start.x, start.y);
+    ui.badge.set(compDef ?? null);
+    ui.badge.onUse = () => void useCompanionAbility(this);
+    this.input.keyboard?.on('keydown-Q', () => void useCompanionAbility(this));
 
     this.cameras.main.startFollow(this.pair, true, 0.08, 0.08, 0, 40);
     this.applyZoom();
@@ -114,7 +142,9 @@ export class WorldScene extends Phaser.Scene {
       if (this.canControl()) this.controller.walkTo(it.x, it.y + 34, () => this.interactions.triggerNearest());
     };
     this.interactions.onTrigger = (it) => {
-      if (this.canControl()) void this.runInteraction(it.id);
+      if (!this.canControl()) return;
+      if (it.id.startsWith('animal:')) void openAnimal(this, it.id.slice(7));
+      else void this.runInteraction(it.id);
     };
     const offs = [
       session.bus.on('requestInteract', () => this.interactions.triggerNearest()),
@@ -169,7 +199,43 @@ export class WorldScene extends Phaser.Scene {
       session.bus.emit('regionEntered', { id: this.region.id, name: this.region.name });
     }
     if (this.region.id === 'willowbrook') session.state.story.flags.reachedBrook = true;
+    if (this.region.id === 'sanctuary' && !session.state.story.flags.sanctuaryArrived) {
+      await this.runInteraction('sanctuary_arrival');
+    }
     this.updateObjective();
+  }
+
+  private registerAnimal(id: string) {
+    const ro = this.wildlife?.get(id);
+    if (!ro) return;
+    const d = ro.rig.def;
+    this.interactions.add({
+      id: `animal:${id}`,
+      x: ro.rig.x,
+      y: ro.rig.y,
+      label: `${d.name} the ${d.speciesName.toLowerCase()}`,
+      radius: 85,
+      follow: ro.rig,
+      markerHeight: d.look.legs.len + d.look.body.h + d.look.head.r + 10,
+    });
+  }
+
+  /** Put a previously chosen companion back in the sanctuary. */
+  returnToHerd(def: AnimalDef) {
+    if (!this.wildlife) return;
+    const p = nearestWalkable(this.region, def.home.x, def.home.y);
+    const rig = new AnimalRig(this, p.x, p.y, def);
+    this.wildlife.roamers.push({ rig, target: null, wait: 1, speed: 40 });
+    this.registerAnimal(def.id);
+  }
+
+  private onCue(cue: string) {
+    if (cue === 'liftFog') {
+      for (const f of this.fog) this.tweens.add({ targets: f, alpha: 0, duration: 2200, onComplete: () => f.destroy() });
+      this.fog = [];
+      this.interactions.remove('brook_fog');
+      audio.chime();
+    }
   }
 
   updateObjective() {
@@ -312,11 +378,19 @@ export class WorldScene extends Phaser.Scene {
     this.controller.stop();
     if (this.lockedCooldown > 0) return;
     this.lockedCooldown = 4000;
-    if (e.lockedConv) void this.runInteraction(e.lockedConv);
-    else if (e.lockedLine) ui.toast(e.lockedLine, 2800);
+    if (e.lockedConv) {
+      void this.runInteraction(e.lockedConv).then(() => {
+        // the conversation itself may open the way (e.g. choosing to leave together)
+        if (e.requires && evalCondition({ flag: e.requires }, session.state)) void this.travel(e);
+      });
+    } else if (e.lockedLine) ui.toast(e.lockedLine, 2800);
   }
 
   private async travel(e: ExitDef) {
+    if (!REGIONS[e.to]) {
+      ui.toast('The way ahead is still too tangled to pass.', 2800);
+      return;
+    }
     this.transitioning = true;
     this.controller.stop();
     const st = session.state;
@@ -376,6 +450,25 @@ export class WorldScene extends Phaser.Scene {
     this.wind.update(time, this.cameras.main.worldView, rm);
     this.lighting.update(st.world.hour, time);
     this.interactions.update(this.pair.x, this.pair.y, time, rm);
+
+    const moving = Math.hypot(this.controller.velocity.x, this.controller.velocity.y) > 1;
+    this.wildlife?.update(dt, this.lighting.current.stars, this.pair, rm, this.focusAnimal);
+    this.companion?.update(dt, this.pair, moving, rm);
+    this.senseTimer += dt;
+    if (this.companion && this.senseTimer > 300) {
+      this.senseTimer = 0;
+      const def = this.companion.rig.def;
+      const s = nearestSpot(this, this.pair.x, this.pair.y, 1.8);
+      const can = !!s && def.ability in s.outcomes;
+      ui.badge.sensing(can);
+      this.sparkleTimer -= 300;
+      if (can && this.sparkleTimer <= 0 && !this.cutscene) {
+        this.sparkleTimer = 3000;
+        this.companion.rig.setFacingRight(s!.x > this.companion.rig.x);
+        this.companion.rig.setExpression('curious');
+        this.companion.rig.burst('sparkle', 2);
+      }
+    }
 
     this.hourEmitTimer += dt;
     if (this.hourEmitTimer > 500) {

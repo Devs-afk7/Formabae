@@ -74,11 +74,30 @@ export const brookSignpost: Conversation = {
 
 export const brookFog: Conversation = {
   id: 'brook_fog',
-  start: 'f1',
+  start: 'f0',
   nodes: {
+    f0: {
+      speaker: 'narration',
+      text: 'The little compass in Cosmica\'s pocket begins to turn, and turn, and settles pointing straight into the fog.',
+      if: { all: [{ flag: 'foundCompass' }, { flag: 'sawBlankSign' }] },
+      else: 'f1',
+      next: 'l2',
+    },
+    l2: { speaker: 'cosmica', text: 'It wants us to go in.', expr: 'thinking', next: 'l3' },
+    l3: { speaker: 'neilu', text: 'This compass is very pushy for a compass.', expr: 'pout', next: 'l4' },
+    l4: { speaker: 'neilu', text: '…Hold my hand tighter. Not because I\'m scared. Because of… the fog. Being foggy.', expr: 'shy', next: 'l5' },
+    l5: { speaker: 'narration', text: 'As they step closer, the fog thins and curls away, as if it had only been waiting to be asked.', cue: 'liftFog', set: { sanctuaryOpen: true } },
     f1: { speaker: 'narration', text: 'A wall of pale fog rolls across the trail. Somewhere inside it, an animal calls. Then another.', next: 'f2' },
     f2: { speaker: 'neilu', text: 'Is that… a puppy? Several puppies? Cosmilu, there are puppies in the fog.', expr: 'surprised', next: 'f3' },
-    f3: { speaker: 'cosmica', text: 'We can\'t see a thing. Let\'s look around here first; maybe it clears.', expr: 'thinking' },
+    f3: {
+      speaker: 'cosmica',
+      text: 'We can\'t see a thing. Let\'s look around here first; maybe it clears.',
+      expr: 'thinking',
+      variants: [
+        { when: { flag: 'foundCompass' }, text: 'The compass needle keeps twitching towards it. Maybe there\'s something else on this trail we\'re meant to see first.' },
+        { when: { flag: 'sawBlankSign' }, text: 'That signpost pointed this way, before someone scraped it. Something here must be the key.' },
+      ],
+    },
   },
 };
 

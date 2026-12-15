@@ -47,6 +47,8 @@ export const firstMeadow: RegionDef = {
     { type: 'rock0', x: 2100, y: 1480 },
     { type: 'rock1', x: 1180, y: 1020 },
     { type: 'rock0', x: 2580, y: 1390, scale: 0.8 },
+    { type: 'rock1', x: 2930, y: 590, scale: 1.8 },
+    { type: 'rock0', x: 2860, y: 575, scale: 1.4 },
     { type: 'symbolStone', x: 1700, y: 1662, interact: 'meadow_symbol_stone' },
     { type: 'lilypad', x: 2250, y: 1520 },
     { type: 'lilypad', x: 2400, y: 1600, scale: 0.8 },

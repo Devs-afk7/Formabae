@@ -2,6 +2,7 @@ import { session } from '../core/Session';
 import { phaseOf, type DayPhase } from '../core/WorldClock';
 import { DialogueRunner, type Conversation, type DialogueNode, type Speaker } from '../core/Dialogue';
 import { audio } from '../audio/AudioManager';
+import { AnimalCard, CompanionBadge } from './AnimalCard';
 
 const NAMES: Record<Speaker, string> = { cosmica: 'Cosmica', neilu: 'Neilu', narration: '', companion: '' };
 
@@ -54,6 +55,8 @@ class Hud {
   private choiceHandler: ((i: number) => void) | null = null;
   /** true while a cutscene owns the screen; hides world HUD */
   private cinematic = false;
+  badge!: CompanionBadge;
+  animalCard!: AnimalCard;
 
   mount() {
     this.root = document.getElementById('ui-root')!;
@@ -113,7 +116,10 @@ class Hud {
     this.settings = this.buildSettings();
     this.title = el('div', 'title-screen');
     this.title.hidden = true;
-    this.root.append(this.fade, this.hudTop, this.objective, this.prompt, this.dialogue, this.toastEl, this.title, this.settings);
+    this.root.append(this.fade, this.hudTop, this.objective, this.prompt);
+    this.badge = new CompanionBadge(this.root);
+    this.animalCard = new AnimalCard(this.root);
+    this.root.append(this.dialogue, this.toastEl, this.title, this.settings);
 
     session.bus.on('hourChanged', ({ hour }) => {
       this.updateClock(hour);
@@ -145,6 +151,7 @@ class Hud {
     this.cinematic = on;
     this.hudTop.classList.toggle('faded', on);
     this.objective.classList.toggle('faded', on);
+    this.badge?.setHidden(on);
     if (on) this.prompt.hidden = true;
     document.body.classList.toggle('cinematic', on);
   }
@@ -254,7 +261,12 @@ class Hud {
   }
 
   get dialogueOpen() {
-    return !this.dialogue.hidden;
+    return !this.dialogue.hidden || this.animalCard.isOpen || !this.settings.hidden;
+  }
+
+  /** Name shown for 'companion' lines (set when a companion joins). */
+  setCompanionName(name: string | null) {
+    NAMES.companion = name ?? '';
   }
 
   /** Title screen. Resolves with the player's choice. */

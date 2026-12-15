@@ -40,6 +40,8 @@ export interface DialogueNode {
   cue?: string;
   /** skip this node entirely unless the condition holds */
   if?: Condition;
+  /** where to go when `if` fails (default: `next`) */
+  else?: string;
 }
 
 export interface Conversation {
@@ -81,7 +83,7 @@ export class DialogueRunner {
       const node = this.conv.nodes[id];
       if (!node) break;
       if (!evalCondition(node.if, this.st)) {
-        id = node.next;
+        id = node.else ?? node.next;
         continue;
       }
       this.currentId = id;

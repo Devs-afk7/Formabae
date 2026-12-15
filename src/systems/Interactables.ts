@@ -8,6 +8,10 @@ export interface Interactable {
   radius: number;
   sprite?: Phaser.GameObjects.Image;
   enabled: boolean;
+  /** moving interactables (animals) track this object's position */
+  follow?: { x: number; y: number };
+  /** marker height above the position */
+  markerHeight?: number;
 }
 
 /**
@@ -51,6 +55,15 @@ export class InteractionSystem {
     return this.list.find((i) => i.id === id);
   }
 
+  remove(id: string) {
+    const i = this.list.findIndex((x) => x.id === id);
+    if (i >= 0) {
+      this.list[i].sprite?.removeInteractive();
+      this.list.splice(i, 1);
+    }
+    if (this.nearest?.id === id) this.nearest = null;
+  }
+
   triggerNearest() {
     if (this.nearest && this.nearest.enabled) this.onTrigger(this.nearest);
   }
@@ -59,6 +72,10 @@ export class InteractionSystem {
     let best: Interactable | null = null;
     let bestD = Infinity;
     for (const it of this.list) {
+      if (it.follow) {
+        it.x = it.follow.x;
+        it.y = it.follow.y;
+      }
       if (!it.enabled) continue;
       const d = Math.hypot(it.x - px, it.y - py);
       if (d < it.radius && d < bestD) {
@@ -71,7 +88,7 @@ export class InteractionSystem {
       this.onNearChange(best);
     }
     if (best) {
-      const h = best.sprite ? best.sprite.displayHeight : 40;
+      const h = best.markerHeight ?? (best.sprite ? best.sprite.displayHeight : 40);
       const pulse = reducedMotion ? 0 : Math.sin(timeMs / 380) * 0.08;
       this.marker.setPosition(best.x, best.y - h - 10).setAlpha(0.75).setScale(0.42 + pulse);
     } else this.marker.setAlpha(0);

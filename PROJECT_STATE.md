@@ -1,6 +1,6 @@
 # Project State — The Atlas of Elsewhere
 
-**Current phase:** 02 complete → next: **Phase 03 (Wildlife sanctuary, 14 animals with real powers, companion selection)**
+**Current phase:** 03 complete → next: **Phase 04 (Connected world: the wildwood and beyond, portable inventory, foldable chairs)**
 **Last updated:** 2026-12-15
 
 Requirements: `docs/BRIEF.md` (verbatim user brief). Design decisions: `docs/superpowers/specs/2026-12-15-atlas-of-elsewhere-design.md`.
@@ -19,7 +19,7 @@ Dev-only helpers: `[` / `]` shift the hour; `window.__atlas` (session, scene, au
 |---|---|---|
 | 01 | Architecture, rendering, environment prototype, exploration foundation | COMPLETE |
 | 02 | Title, opening lily field cinematic, meeting, dialogue engine, audio, second region | COMPLETE |
-| 03 | Wildlife sanctuary, 14 animals, powers, companion selection | NOT STARTED |
+| 03 | Wildlife sanctuary, 14 animals, powers, companion selection | COMPLETE |
 | 04 | Connected world, portable inventory, foldable chairs | NOT STARTED |
 | 05 | Day/night integration, campsite, camping interactions | NOT STARTED |
 | 06 | Detective engine, chapters 1–2, teamwork | NOT STARTED |
@@ -55,10 +55,21 @@ Statuses: NOT STARTED · IN PROGRESS · IMPLEMENTED · VERIFIED · INTEGRATED
 | Audio: generative music, wind, birds, crickets, water, chimes | IMPLEMENTED | signal measured (peak 0.13); not listened to by a human yet |
 | Settings: music on/volume, nature sounds, motion, time, text size, time of day, start over | VERIFIED (Phase 01 items) | new audio toggles not click-tested |
 | Content integrity tests (links, interactables, spawns, no ending spoilers) | VERIFIED | |
-| Wildlife / companion | NOT STARTED | Phase 03 |
+| Sanctuary region (hut, pond, oak, burrows, sand, hay, ferns, fences) | VERIFIED | |
+| 14 animals: distinct art, personalities, idle/blink/tail/sit/sleep | VERIFIED | lineup screenshot; nocturnal fennec + hedgehog |
+| Animal card: pet, feed, play, facts, little walk | VERIFIED | reactions, expressions, hearts/sparkles, counters in flags |
+| Companion choice (one at a time, switchable until leaving) | VERIFIED | Bhalu → Meownie swap returns Bhalu to the herd |
+| Companion follows across regions and reloads | VERIFIED | |
+| 14 unique abilities, 8 ability spots, 2 per ability | VERIFIED | unit tests for balance + distinct outcomes; Bhalu at hut, Meownie at stone in browser |
+| Ability sensing (badge glow, companion sparkles) | VERIFIED | |
+| "Cannot" and "nothing here" responses | VERIFIED | |
+| Fog lifts via compass (dialogue if/else) | VERIFIED | |
+| Sanctuary east gate: leave together → companion locked | IMPLEMENTED | "stay" path verified; leaving leads to the Phase 04 wood |
+| Companion abilities in detective chapters | NOT STARTED | Phase 06–07 |
 
 ## Story flags in use
-openingDone, openingTone (warm/tease/kherya), openingTheory (dumb/sweet), softStart, keiHaina, hasBenchPhoto, carvingReaction (wonder/skeptic), sawBlankSign, foundCompass, reachedBrook, sanctuaryOpen (set in Phase 03).
+openingDone, openingTone (warm/tease/kherya), openingTheory (dumb/sweet), softStart, keiHaina, hasBenchPhoto, carvingReaction (wonder/skeptic), sawBlankSign, foundCompass, reachedBrook, sanctuaryOpen, sanctuaryArrived, readLedger, companionChosen, companionLocked, companionWas:<id>, pet:/fed:/played:/fact:<id> (counts), spotBy:<spot> (which gift solved it), spotSeen:<spot>.
+Inventory rewards from spots: mapFragmentStation, mapFragmentLibrary, lilyLocket, inkPot, brassKey, letterFragment, surveyFeather, surveyPin (optional evidence for the case).
 
 ## Known limitations
 - Testing ran in a background browser tab; motion was verified by stepping frames, audio by measuring the signal, not by watching or listening in real time.
