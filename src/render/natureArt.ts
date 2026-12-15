@@ -455,12 +455,64 @@ export function paintGround(scene: Phaser.Scene, g: GroundSpec) {
 }
 
 /** Distant landscape band painted above the horizon. */
-export function paintBackdrop(scene: Phaser.Scene, key: string, width: number, height: number, seed: number) {
+export function paintBackdrop(
+  scene: Phaser.Scene, key: string, width: number, height: number, seed: number,
+  style: 'mountains' | 'forest' | 'cliffs' = 'mountains', fallsX = 0,
+) {
   if (scene.textures.exists(key)) return key;
   const tex = scene.textures.createCanvas(key, width, height);
   if (!tex) return key;
   const ctx = tex.getContext();
   const rng = mulberry32(seed);
+  if (style === 'forest') {
+    // three layers of tree silhouettes fading into green haze
+    const layers: [number, string, number][] = [[0.35, '#6f8f7c', 26], [0.6, '#46635f', 32], [0.85, '#2f4a34', 40]];
+    for (const [yf, col, size] of layers) {
+      ctx.fillStyle = col;
+      for (let x = -20; x < width + 20; x += size * 0.55) {
+        const h = size * (1.6 + rng() * 1.4);
+        const by = height * yf + rng() * 14;
+        ctx.beginPath();
+        ctx.moveTo(x - size * 0.5, by + 30);
+        ctx.lineTo(x, by - h);
+        ctx.lineTo(x + size * 0.5, by + 30);
+        ctx.fill();
+      }
+      ctx.fillRect(0, height * yf + 20, width, height);
+    }
+    ctx.fillStyle = linear(ctx, 0, 0, 0, height, [[0, 'rgba(195,212,189,0)'], [0.5, 'rgba(195,212,189,0.18)'], [1, 'rgba(31,51,38,0)']]);
+    ctx.fillRect(0, 0, width, height);
+    tex.refresh();
+    return key;
+  }
+  if (style === 'cliffs') {
+    // a grey-green cliff wall with a notch where the waterfall pours through
+    ctx.fillStyle = linear(ctx, 0, height * 0.15, 0, height, [[0, '#8f9a8e'], [1, '#5d6b5f']]);
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 10) {
+      const notch = Math.abs(x - fallsX) < 90 ? 40 : 0;
+      ctx.lineTo(x, height * 0.2 + Math.sin(x * 0.006) * 30 + rng() * 10 + notch);
+    }
+    ctx.lineTo(width, height);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,50,42,0.3)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < width / 18; i++) {
+      const x = rng() * width, y = height * 0.3 + rng() * height * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + range(rng, -6, 6), y + range(rng, 14, 40));
+      ctx.stroke();
+    }
+    for (let i = 0; i < width / 6; i++) {
+      ctx.fillStyle = rng() < 0.5 ? 'rgba(95,125,79,0.75)' : 'rgba(46,74,52,0.7)';
+      ellipse(ctx, rng() * width, height * 0.25 + rng() * height * 0.75, range(rng, 4, 14), range(rng, 3, 8));
+      ctx.fill();
+    }
+    tex.refresh();
+    return key;
+  }
   const ridge = (baseY: number, amp: number, col: string, freq: number, haze: string) => {
     ctx.fillStyle = linear(ctx, 0, baseY - amp, 0, height, [[0, col], [1, haze]]);
     ctx.beginPath();

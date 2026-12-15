@@ -3,6 +3,7 @@ import { INTERACTIONS } from '../src/data/dialogue';
 import { openingMeeting, openingNarration } from '../src/data/dialogue/opening';
 import { REGIONS } from '../src/data/regions';
 import { isWalkable } from '../src/world/Region';
+import { findRestSpot } from '../src/world/Rest';
 import type { Conversation } from '../src/core/Dialogue';
 
 const allConvs: Conversation[] = [openingMeeting, openingNarration, ...Object.values(INTERACTIONS).map((i) => i.conv)];
@@ -37,6 +38,14 @@ describe('content integrity', () => {
         }
         expect(isWalkable(dest, e.arrive.x, e.arrive.y), `${r.id} -> ${e.to} arrival`).toBe(true);
       }
+    }
+  });
+
+  it('every outdoor region has room for chairs and a camp near its spawn', () => {
+    for (const r of Object.values(REGIONS)) {
+      if (r.outdoor === false) continue;
+      expect(findRestSpot(r, r.spawn.x + 200, r.spawn.y, 'chairs'), `${r.id} chairs`).not.toBeNull();
+      expect(findRestSpot(r, r.spawn.x + 200, r.spawn.y, 'camp', 900), `${r.id} camp`).not.toBeNull();
     }
   });
 

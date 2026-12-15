@@ -83,8 +83,30 @@
 | East gate: choice offered; "stay" keeps choice open | PASS |
 | Note: scripted sequences are async; manual frame-stepping must continue until `cutscene` clears | — |
 
+## Phase 04 (2026-12-15)
+
+### Automated, 51 passing (+9)
+- rest.test.ts: open meadow OK; water + shoreline refused; walls refused; puzzle zone refused; exit refused; indoors refused; camp needs more room than chairs; findRestSpot returns a valid spot; region/phase conditions.
+- content.test.ts: every outdoor region has a valid chair spot and camp spot near spawn.
+
+### Browser
+| Check | Result |
+|---|---|
+| Wildwood arrival conversation with companion-specific line (Meownie) | PASS |
+| Bag lists tools, finds; "Set up the chairs" | PASS |
+| Placement: pine trunk refused, open ground accepted, confirm → sit pose, menu | PASS |
+| Couple hidden behind a tree | FAIL → occluding trees/buildings fade → PASS |
+| "Sit together" prompt visible while sitting | FAIL → prompts suppressed during scenes → PASS |
+| Chairs invisible behind sitters | FAIL → front chair layer drawn over them → PASS |
+| Shoulder lean barely visible | FAIL → body lean + head shift → PASS |
+| Chairs persist after reload; sit again via "Sit together" | PASS |
+| Talk (golden hour → "K herya?" talk), view, butterflies, Meownie on lap, pack → back in bag | PASS |
+| Mistfalls: chairs refused by the pool, accepted at viewpoint | PASS |
+| Flat props drawn under the ground near the top of maps (bridge missing) | FAIL → flat depth band → PASS |
+
 ### Not yet tested
 - Settings text-size slider, new music/nature toggles by clicking.
+- Fairy ring at night in the browser.
 - Every one of the 14 abilities in the browser (2 done there; all 14 covered by unit tests on data + shared code path).
 - Real-time wind/particle smoothness in a foreground tab.
 - Touch input on a physical device.

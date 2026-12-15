@@ -57,6 +57,38 @@ export interface RegionDef {
   scatter?: ScatterDef[];
   /** ground colours [near-horizon, foreground] and brush stroke colours */
   palette?: { base: [string, string]; strokes: string[] };
+  backdrop?: 'mountains' | 'forest' | 'cliffs';
+  /** x of a waterfall in the backdrop (cliffs) */
+  fallsX?: number;
+  /** forest canopy: soft dappled-light overlay */
+  canopy?: boolean;
+}
+
+/** Deterministic forest: trees placed off paths/water with trunk blockers. */
+export function plantForest(
+  r: Omit<RegionDef, 'props' | 'blockers'> & { blockers: Shape[] },
+  opts: { types: string[]; count: number; seed: number; clearings?: Shape[]; pathClearance?: number; trunk?: number },
+  rng: () => number,
+): { props: PropDef[]; blockers: Shape[] } {
+  const props: PropDef[] = [];
+  const blockers: Shape[] = [];
+  const tmp: RegionDef = { ...r, props: [], blockers: [...r.blockers] } as RegionDef;
+  const top = (r.horizon ?? 0) + 60;
+  let tries = 0;
+  while (props.length < opts.count && tries++ < opts.count * 10) {
+    const x = rng() * r.width;
+    const y = top + rng() * (r.height - top);
+    if (!isWalkable(tmp, x, y)) continue;
+    if (distToPaths(tmp, x, y) < (opts.pathClearance ?? 60)) continue;
+    if ((opts.clearings ?? []).some((c) => pointInShape(c, x, y))) continue;
+    if (props.some((p) => Math.hypot(p.x - x, p.y - y) < 70)) continue;
+    const type = opts.types[Math.floor(rng() * opts.types.length)];
+    props.push({ type, x, y, scale: 0.85 + rng() * 0.4 });
+    const b: Shape = { kind: 'ellipse', x, y, rx: opts.trunk ?? 14, ry: 8, tag: 'tree' };
+    blockers.push(b);
+    tmp.blockers.push(b);
+  }
+  return { props, blockers };
 }
 
 export interface ScatterDef {

@@ -1,4 +1,5 @@
 import type { FlagValue, GameState } from './GameState';
+import { phaseOf, type DayPhase } from './WorldClock';
 
 /**
  * Data-driven branching dialogue. Conversations are plain data
@@ -16,7 +17,9 @@ export type Condition =
   | { companion: string }
   | { discovered: string }
   | { evidence: string }
-  | { hasItem: string };
+  | { hasItem: string }
+  | { region: string }
+  | { phase: DayPhase[] };
 
 export interface Choice {
   text: string;
@@ -59,6 +62,8 @@ export function evalCondition(c: Condition | undefined, st: GameState): boolean 
   if ('discovered' in c) return st.discoveries.includes(c.discovered);
   if ('evidence' in c) return st.investigation.evidence.includes(c.evidence);
   if ('hasItem' in c) return (st.inventory[c.hasItem] ?? 0) > 0;
+  if ('region' in c) return st.world.regionId === c.region;
+  if ('phase' in c) return c.phase.includes(phaseOf(st.world.hour));
   const v = st.story.flags[c.flag];
   if (c.equals !== undefined) return v === c.equals;
   return v !== undefined && v !== false && v !== 0 && v !== '';

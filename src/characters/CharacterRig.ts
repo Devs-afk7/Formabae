@@ -40,6 +40,10 @@ export class CharacterRig extends Phaser.GameObjects.Container {
   armOverride: { L: number | null; R: number | null } = { L: null, R: null };
   armStretch = { L: 1, R: 1 };
   headTilt = 0;
+  /** whole-upper-body lean (rad, + = towards the right) */
+  lean = 0;
+  /** extra sideways head offset (px) */
+  headShift = 0;
   reducedMotion = false;
   /** horizontal look offset for the face (-1..1), independent of facing */
   look = 0;
@@ -163,7 +167,8 @@ export class CharacterRig extends Phaser.GameObjects.Container {
     }
 
     this.bodyRoot.y = bodyY + bob;
-    this.bodyRoot.rotation = bodyRot;
+    this.bodyRoot.rotation = Phaser.Math.Linear(this.bodyRoot.rotation, bodyRot + this.lean, 0.15);
+    this.head.x += this.headShift;
     this.legL.rotation = legSwing;
     this.legR.rotation = -legSwing;
     this.legL.scaleY = this.legR.scaleY = INV * legScale;

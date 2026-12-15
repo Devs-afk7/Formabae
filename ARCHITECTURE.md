@@ -67,4 +67,11 @@ tests/          Vitest specs for core/world
 - `ui/AnimalCard.ts`: animal card + companion badge (Q key or tap).
 - Dialogue nodes now support `else`. Interactables can `follow` a moving object.
 
+## Added in Phase 04
+- `world/Rest.ts`: `restSpotProblem(region, x, y, 'chairs'|'camp')` and `findRestSpot` (pure, tested). `world/Region.ts`: `plantForest` (deterministic trees + trunk blockers), backdrop styles (mountains/forest/cliffs), canopy flag.
+- `data/items.ts`, `data/chairTalks.ts`; Dialogue conditions `{region}` and `{phase}`.
+- `systems/RestController.ts`: placement ghost + validity, unfold, sit flow and menu actions, pack/auto-pack. Uses `ui.menu` (ActionMenu), `ui.placement` (PlacementBar), `ui.bag` (BagPanel) from `ui/Panels.ts`.
+- CharacterRig: `lean` and `headShift` for affectionate poses.
+- WorldScene: animated waterfall (TileSprite), canopy light, occluder fading for tall props, flat-prop depth band `flatDepth(y)`.
+
 ## Planned systems (later phases) Inventory + chairs (04), Camp (05), Investigation engine (06–07), Garden + crafting (08), Incidents + rest activities (09), Cinematic sequencer (02, extended in 10).

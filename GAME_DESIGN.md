@@ -22,6 +22,13 @@ Recurring: Cosmica "K herya?" → Neilu, shyly smiling: "Kei haina."
 Vocabulary: Cosmilu, Cosmo, Heeru, Meownie Coonie, Chup, Stewpid, Golden Retriever.
 Investigation rhythm: Neilu discovers → proposes something ridiculous → Cosmica: "U dumb. Chup." → she finds the real detail → the player carries out her plan → a meaningful discovery. Neilu is sometimes genuinely right.
 
+## Phase 04 content: the wider world and the folding chairs
+- **World so far** (walk off an edge to continue; every region can be revisited): First Lily Field → Willowbrook Trail → Meadow Sanctuary → the Wildwood → Mistfalls → (old rails east to the station: the case begins in Phase 06).
+- **Wildwood**: dense pines and old oaks, drifting dappled light. A mossy survey post: "HOLLOWMERE — 2 MILES — EAST… if it's still there" (first naming of the vanished settlement). A deer track to a hidden clearing with a mushroom ring: ordinary by day; after dark it glows and shows the two-stars symbol pressed into the moss. A moss hollow to rest in.
+- **Mistfalls**: a waterfall pours through a notch in the cliff into a misty pool; a river runs south under a footbridge; a cairn marks a viewpoint over the mountains; rusted rails lead east to a sagging station roof.
+- **Bag** (B or the bag button): tools (chairs, camp kit), curious finds, keepsakes.
+- **Folding chairs**: choose a spot (the ghost chairs show whether it works and why not), they unfold, everyone walks over and sits. While sitting: hold hands · rest your head on his shoulder · look at the view (text depends on time and place) · watch for butterflies or fireflies · talk (place/time/companion/story-aware, each once, then gentle repeatables) · just be quiet together (the interface disappears until you tap) · call the companion (small animals climb into Cosmica's lap, big ones lie across their feet) · stand up · pack up. Chairs stay where they were left; leaving the region, Neilu packs them.
+
 ## Phase 03 content: the Meadow Sanctuary
 - **Getting there**: once they've found the compass *and* the blank signpost, the compass turns towards the fog; walking in lifts it.
 - **Arrival**: Neilu loses his mind over baby animals. An empty keeper's hut with a warm kettle and a ledger of fourteen names, in the same handwriting as the photograph (if found): "Let one of them choose you. They will follow you to the very end."

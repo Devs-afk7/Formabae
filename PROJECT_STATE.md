@@ -1,6 +1,6 @@
 # Project State — The Atlas of Elsewhere
 
-**Current phase:** 03 complete → next: **Phase 04 (Connected world: the wildwood and beyond, portable inventory, foldable chairs)**
+**Current phase:** 04 complete → next: **Phase 05 (Day/night integration, campsite, camping interactions)**
 **Last updated:** 2026-12-15
 
 Requirements: `docs/BRIEF.md` (verbatim user brief). Design decisions: `docs/superpowers/specs/2026-12-15-atlas-of-elsewhere-design.md`.
@@ -20,7 +20,7 @@ Dev-only helpers: `[` / `]` shift the hour; `window.__atlas` (session, scene, au
 | 01 | Architecture, rendering, environment prototype, exploration foundation | COMPLETE |
 | 02 | Title, opening lily field cinematic, meeting, dialogue engine, audio, second region | COMPLETE |
 | 03 | Wildlife sanctuary, 14 animals, powers, companion selection | COMPLETE |
-| 04 | Connected world, portable inventory, foldable chairs | NOT STARTED |
+| 04 | Connected world, portable inventory, foldable chairs | COMPLETE |
 | 05 | Day/night integration, campsite, camping interactions | NOT STARTED |
 | 06 | Detective engine, chapters 1–2, teamwork | NOT STARTED |
 | 07 | Chapters 3–6, branching, alternative conclusions | NOT STARTED |
@@ -66,6 +66,16 @@ Statuses: NOT STARTED · IN PROGRESS · IMPLEMENTED · VERIFIED · INTEGRATED
 | Fog lifts via compass (dialogue if/else) | VERIFIED | |
 | Sanctuary east gate: leave together → companion locked | IMPLEMENTED | "stay" path verified; leaving leads to the Phase 04 wood |
 | Companion abilities in detective chapters | NOT STARTED | Phase 06–07 |
+| Wildwood (forest, deer track, hidden clearing, moss hollow, survey marker "HOLLOWMERE") | VERIFIED | |
+| Mistfalls (animated waterfall, pool, river + bridge, viewpoint, rails glimpse) | VERIFIED | |
+| Five connected regions, walk-through edges, revisitable | VERIFIED | meadow ↔ brook ↔ sanctuary ↔ wood ↔ falls |
+| Time-dependent discovery (fairy ring glows only at night) | IMPLEMENTED | content tested; not yet viewed at night in browser |
+| Bag (tools / curious finds / keepsakes, Use buttons, B key) | VERIFIED | |
+| Chair placement with live validity (water, walls, puzzles, exits, indoors) | VERIFIED | 8 unit tests + pine/pool refused, viewpoint accepted |
+| Sitting together: hands, shoulder lean, view, creatures, talk, quiet, companion, stand, pack | VERIFIED | all options exercised |
+| Chairs persist where placed; auto-packed when leaving the region | VERIFIED (persist) / IMPLEMENTED (auto-pack) | |
+| Contextual chair talks (place, time, companion, progress), each once | VERIFIED | golden-hour talk chosen at 17.6 h |
+| Trees/buildings fade when the couple is behind them | VERIFIED | |
 
 ## Story flags in use
 openingDone, openingTone (warm/tease/kherya), openingTheory (dumb/sweet), softStart, keiHaina, hasBenchPhoto, carvingReaction (wonder/skeptic), sawBlankSign, foundCompass, reachedBrook, sanctuaryOpen, sanctuaryArrived, readLedger, companionChosen, companionLocked, companionWas:<id>, pet:/fed:/played:/fact:<id> (counts), spotBy:<spot> (which gift solved it), spotSeen:<spot>.

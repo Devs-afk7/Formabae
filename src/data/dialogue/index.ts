@@ -1,6 +1,7 @@
 import type { Conversation } from '../../core/Dialogue';
 import { meadowStone, meadowPhoto, meadowCarving, brookSignpost, brookFog, brookStones } from './meadow';
 import { keeperLedger, sanctuaryArrival, sanctuaryEastGate } from './sanctuary';
+import { wildwoodArrival, woodSurveyMarker, woodFairyRing, fallsViewpoint, fallsRails } from './wild';
 
 /** Interactable id → conversation and the prompt label shown when near. */
 export const INTERACTIONS: Record<string, { label: string; conv: Conversation; discovery?: boolean }> = {
@@ -13,4 +14,9 @@ export const INTERACTIONS: Record<string, { label: string; conv: Conversation; d
   keeper_ledger: { label: 'The keeper\'s hut', conv: keeperLedger, discovery: true },
   sanctuary_east_gate: { label: 'The path east', conv: sanctuaryEastGate },
   sanctuary_arrival: { label: '', conv: sanctuaryArrival },
+  wildwood_arrival: { label: '', conv: wildwoodArrival },
+  wood_survey_marker: { label: 'A mossy survey post', conv: woodSurveyMarker, discovery: true },
+  wood_fairy_ring: { label: 'A ring of mushrooms', conv: woodFairyRing, discovery: true },
+  falls_viewpoint: { label: 'The viewpoint', conv: fallsViewpoint, discovery: true },
+  falls_rails: { label: 'Old rails', conv: fallsRails },
 };

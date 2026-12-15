@@ -400,4 +400,78 @@ body.cinematic #game canvas { cursor: default; }
   .near-prompt { bottom: calc(92px + var(--safe-b)); }
 }
 
+.bag { max-height: min(80vh, 640px); overflow-y: auto; }
+.bag-h { margin: 10px 0 2px; font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue-green); font-weight: 700; }
+.bag-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(156, 181, 154, 0.3); }
+.bag-txt { flex: 1; }
+.bag-name { font-family: var(--serif); color: var(--forest); font-weight: 600; }
+.bag-desc { font-size: 0.86em; color: #46635f; line-height: 1.4; }
+
+.placement-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(22px + var(--safe-b));
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 28px));
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(250, 246, 236, 0.95);
+  box-shadow: 0 10px 36px rgba(15, 26, 20, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.placement-bar[hidden] { display: none; }
+.pb-msg { font-family: var(--serif); font-style: italic; color: var(--forest); }
+.pb-msg.bad { color: #9a5a50; }
+.pb-btns { display: flex; gap: 8px; }
+.ac-btn:disabled { opacity: 0.45; cursor: default; }
+
+.action-menu {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(300px, calc(100vw - 28px));
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(250, 246, 236, 0.94);
+  box-shadow: 0 10px 36px rgba(15, 26, 20, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.action-menu[hidden] { display: none; }
+.am-title { font-family: var(--serif); font-style: italic; color: var(--blue-green); padding: 2px 6px 6px; }
+.am-btn {
+  position: relative;
+  text-align: left;
+  min-height: 46px;
+  padding: 8px 12px 8px 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 181, 154, 0.6);
+  background: #fff;
+  color: var(--forest);
+  font-size: 0.98em;
+}
+.am-btn::before {
+  content: attr(data-key);
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sage-light);
+  font-size: 0.72em;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.am-btn:hover { border-color: var(--gold); }
+@media (max-width: 560px) {
+  .action-menu { top: auto; bottom: calc(16px + var(--safe-b)); transform: none; left: 14px; right: 14px; width: auto; }
+}
+
 .reduced-motion * { transition: none !important; animation: none !important; }

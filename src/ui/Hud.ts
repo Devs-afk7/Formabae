@@ -3,6 +3,7 @@ import { phaseOf, type DayPhase } from '../core/WorldClock';
 import { DialogueRunner, type Conversation, type DialogueNode, type Speaker } from '../core/Dialogue';
 import { audio } from '../audio/AudioManager';
 import { AnimalCard, CompanionBadge } from './AnimalCard';
+import { BagPanel, PlacementBar, ActionMenu } from './Panels';
 
 const NAMES: Record<Speaker, string> = { cosmica: 'Cosmica', neilu: 'Neilu', narration: '', companion: '' };
 
@@ -57,6 +58,9 @@ class Hud {
   private cinematic = false;
   badge!: CompanionBadge;
   animalCard!: AnimalCard;
+  bag!: BagPanel;
+  placement!: PlacementBar;
+  menu!: ActionMenu;
 
   mount() {
     this.root = document.getElementById('ui-root')!;
@@ -119,6 +123,9 @@ class Hud {
     this.root.append(this.fade, this.hudTop, this.objective, this.prompt);
     this.badge = new CompanionBadge(this.root);
     this.animalCard = new AnimalCard(this.root);
+    this.bag = new BagPanel(this.root, this.hudTop);
+    this.placement = new PlacementBar(this.root);
+    this.menu = new ActionMenu(this.root);
     this.root.append(this.dialogue, this.toastEl, this.title, this.settings);
 
     session.bus.on('hourChanged', ({ hour }) => {
@@ -261,7 +268,7 @@ class Hud {
   }
 
   get dialogueOpen() {
-    return !this.dialogue.hidden || this.animalCard.isOpen || !this.settings.hidden;
+    return !this.dialogue.hidden || this.animalCard.isOpen || !this.settings.hidden || this.bag.isOpen || this.menu.visible;
   }
 
   /** Name shown for 'companion' lines (set when a companion joins). */

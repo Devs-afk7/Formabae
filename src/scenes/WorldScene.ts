@@ -24,11 +24,15 @@ import { AnimalRig } from '../characters/AnimalRig';
 import { openAnimal, useCompanionAbility, nearestSpot } from '../story/companionStory';
 import { REGIONS } from '../data/regions';
 import { nearestWalkable } from '../world/Region';
+import { RestController } from '../systems/RestController';
 
 const INV = 1 / TEX;
 
 /** Props drawn flat on the ground (below everything that stands). */
 const FLAT_PROPS = new Set(['lilypad', 'bridge', 'steppingStones', 'photo']);
+
+/** Depth band for things lying flat on the ground: above the ground (-995), below anything standing. */
+const flatDepth = (y: number) => -950 + y / 100;
 
 /** Per-page-load flags (not saved). */
 const runtime = { titleDone: false, fadeInOnCreate: false };
@@ -51,6 +55,10 @@ export class WorldScene extends Phaser.Scene {
   private fog: Phaser.GameObjects.Image[] = [];
   wildlife?: WildlifeSystem;
   companion?: Companion;
+  rest!: RestController;
+  private fallsSprite?: Phaser.GameObjects.TileSprite;
+  /** trees and buildings that fade when the couple walks behind them */
+  private tallProps: Phaser.GameObjects.Image[] = [];
   /** animal whose card is open (holds still) */
   focusAnimal: string | null = null;
   /** set by the animal card when "choose" is pressed */
@@ -70,6 +78,7 @@ export class WorldScene extends Phaser.Scene {
     this.transitioning = false;
     this.cutscene = false;
     this.fog = [];
+    this.tallProps = [];
     if (!st.world.visitedRegions.includes(r.id)) st.world.visitedRegions.push(r.id);
     if (!st.world.unlockedRegions.includes(r.id)) st.world.unlockedRegions.push(r.id);
 
@@ -93,7 +102,7 @@ export class WorldScene extends Phaser.Scene {
       horizon,
     })).setOrigin(0).setDepth(-995);
     if (horizon > 0) {
-      this.add.image(0, 0, paintBackdrop(this, `backdrop_${r.id}`, r.width, horizon + 60, (r.seed ?? 1) + 5))
+      this.add.image(0, 0, paintBackdrop(this, `backdrop_${r.id}`, r.width, horizon + 60, (r.seed ?? 1) + 5, r.backdrop, r.fallsX))
         .setOrigin(0).setDepth(-990);
     }
 
@@ -101,6 +110,7 @@ export class WorldScene extends Phaser.Scene {
     this.interactions = new InteractionSystem(this);
     this.buildProps();
     this.addWaterShimmer();
+    if (r.canopy) this.buildCanopy();
     this.lighting.enableParticles();
 
     // the couple
@@ -130,7 +140,15 @@ export class WorldScene extends Phaser.Scene {
 
     this.tapMarker = this.add.image(0, 0, 'softGlow').setScale(0.3).setAlpha(0).setDepth(8400)
       .setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff4d6);
+    this.rest = new RestController(this);
+    ui.bag.toolAction = (u) => this.rest.toolAction(u);
+    ui.bag.onUse = (u) => this.rest.useTool(u);
+    this.input.keyboard?.on('keydown-B', () => {
+      if (!this.cutscene && !ui.animalCard.isOpen) ui.bag.toggle();
+    });
+
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (this.rest.handleTap(p.worldX, p.worldY)) return;
       if (!this.canControl()) return;
       this.controller.walkTo(p.worldX, p.worldY);
       this.tapMarker.setPosition(p.worldX, p.worldY).setAlpha(0.8).setScale(0.18);
@@ -144,6 +162,7 @@ export class WorldScene extends Phaser.Scene {
     this.interactions.onTrigger = (it) => {
       if (!this.canControl()) return;
       if (it.id.startsWith('animal:')) void openAnimal(this, it.id.slice(7));
+      else if (it.id === 'our_chairs') void this.rest.sitDown();
       else void this.runInteraction(it.id);
     };
     const offs = [
@@ -202,6 +221,9 @@ export class WorldScene extends Phaser.Scene {
     if (this.region.id === 'sanctuary' && !session.state.story.flags.sanctuaryArrived) {
       await this.runInteraction('sanctuary_arrival');
     }
+    if (this.region.id === 'wildwood' && !session.state.story.flags.wildwoodArrived) {
+      await this.runInteraction('wildwood_arrival');
+    }
     this.updateObjective();
   }
 
@@ -244,12 +266,55 @@ export class WorldScene extends Phaser.Scene {
   }
 
   canControl() {
-    return !this.cutscene && !this.transitioning && !ui.dialogueOpen;
+    return !this.cutscene && !this.transitioning && !ui.dialogueOpen && !this.rest?.placing;
+  }
+
+  /** Trees/buildings in front of the couple (or companion) go translucent. */
+  private fadeOccluders() {
+    const px = this.pair.x, py = this.pair.y;
+    const cx = this.companion?.rig.x ?? -9999, cy = this.companion?.rig.y ?? -9999;
+    for (const img of this.tallProps) {
+      const w = img.displayWidth * 0.42;
+      const top = img.y - img.displayHeight;
+      const covers = (x: number, y: number) => y < img.y && y > top + 10 && Math.abs(x - img.x) < w;
+      const target = covers(px, py - 40) || covers(cx, cy - 10) ? 0.38 : 1;
+      if (Math.abs(img.alpha - target) > 0.01) img.setAlpha(Phaser.Math.Linear(img.alpha, target, 0.15));
+    }
+  }
+
+  /** Waterfall: a scrolling water strip from the cliff notch into the pool, with mist. */
+  private buildFalls(x: number, poolY: number) {
+    const top = (this.region.horizon ?? 400) * 0.25;
+    this.fallsSprite = this.add.tileSprite(x, top, 130, poolY - top, 'fallsStreak').setOrigin(0.5, 0).setDepth(-980).setAlpha(0.9);
+    this.fallsSprite.setTileScale(INV, INV);
+    for (let i = 0; i < 10; i++) {
+      const m = this.add.image(x + (Math.random() - 0.5) * 200, poolY - 30 + Math.random() * 30, 'mist')
+        .setScale(INV * (2 + Math.random() * 2)).setAlpha(0.5).setDepth(flatDepth(poolY) + 1);
+      this.tweens.add({ targets: m, y: m.y - 30, alpha: 0.15, duration: 2500 + Math.random() * 2000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
+  /** Forest canopy: drifting dappled shade and pools of light. */
+  private buildCanopy() {
+    const r = this.region;
+    const rng = mulberry32(17);
+    for (let i = 0; i < 70; i++) {
+      const x = rng() * r.width, y = (r.horizon ?? 0) + rng() * (r.height - (r.horizon ?? 0));
+      const shade = rng() < 0.7;
+      const s = this.add.image(x, y, 'softGlow').setScale(4 + rng() * 5, 3 + rng() * 3).setDepth(7400)
+        .setTint(shade ? 0x1f3326 : 0xfff0c8).setAlpha(shade ? 0.28 : 0.16);
+      if (!shade) s.setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: s, x: x + 30 + rng() * 30, duration: 6000 + rng() * 5000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
   }
 
   private buildProps() {
     const r = this.region;
     for (const p of r.props) {
+      if (p.type === 'fallsPool') {
+        this.buildFalls(p.x, p.y - 40);
+        continue;
+      }
       if (p.type === 'fogbank') {
         this.buildFog(p.x, p.y);
         if (p.interact && !session.state.story.flags.sanctuaryOpen) {
@@ -258,9 +323,13 @@ export class WorldScene extends Phaser.Scene {
         continue;
       }
       const img = this.add.image(p.x, p.y, p.type).setScale(INV * (p.scale ?? 1));
-      if (FLAT_PROPS.has(p.type)) img.setOrigin(0.5).setDepth(p.y - 2000);
+      if (FLAT_PROPS.has(p.type)) img.setOrigin(0.5).setDepth(flatDepth(p.y));
       else img.setOrigin(0.5, 1).setDepth(p.y);
-      if (p.type.startsWith('tree') || p.type.startsWith('birch') || p.type === 'willow') this.wind.add(img, 0.012);
+      if (p.type.startsWith('tree') || p.type.startsWith('birch') || p.type === 'willow' || p.type.startsWith('pine')) {
+        this.wind.add(img, 0.012);
+        this.tallProps.push(img);
+      }
+      if (p.type === 'hut') this.tallProps.push(img);
       if (p.type === 'reeds') this.wind.add(img, 0.14);
       if (p.interact) {
         this.interactions.add({
@@ -275,7 +344,7 @@ export class WorldScene extends Phaser.Scene {
     }
     for (const s of r.scatter ?? []) {
       for (const pt of scatterPoints(r, s, mulberry32(s.seed))) {
-        const img = this.add.image(pt.x, pt.y, `${s.type}${pt.variant}`)
+        const img = this.add.image(pt.x, pt.y, s.variants === 1 ? s.type : `${s.type}${pt.variant}`)
           .setOrigin(0.5, 1).setScale(INV * pt.scale).setDepth(pt.y);
         if (s.sway) this.wind.add(img, s.type === 'lily' ? 0.12 : 0.16);
       }
@@ -324,7 +393,7 @@ export class WorldScene extends Phaser.Scene {
         const x = w.x + (rng() - 0.5) * w.rx * 1.4;
         const y = w.y + (rng() - 0.5) * w.ry * 1.2;
         const s = this.add.image(x, y, 'softGlow').setBlendMode(Phaser.BlendModes.ADD)
-          .setScale(0.5, 0.06).setAlpha(0).setDepth(y - 1999);
+          .setScale(0.5, 0.06).setAlpha(0).setDepth(flatDepth(y) + 0.5);
         this.tweens.add({
           targets: s, alpha: { from: 0, to: 0.35 }, x: x + 14, duration: 2200 + rng() * 1800,
           yoyo: true, repeat: -1, delay: rng() * 3000, ease: 'Sine.easeInOut',
@@ -393,6 +462,10 @@ export class WorldScene extends Phaser.Scene {
     }
     this.transitioning = true;
     this.controller.stop();
+    if (session.state.chairs) {
+      this.rest.autoPack();
+      ui.toast('Neilu folds the chairs and tucks them under his arm.', 2400);
+    }
     const st = session.state;
     st.world.regionId = e.to;
     st.world.x = e.arrive.x;
@@ -449,7 +522,11 @@ export class WorldScene extends Phaser.Scene {
 
     this.wind.update(time, this.cameras.main.worldView, rm);
     this.lighting.update(st.world.hour, time);
-    this.interactions.update(this.pair.x, this.pair.y, time, rm);
+    if (this.rest.placing) this.rest.updateGhost();
+    if (this.fallsSprite) this.fallsSprite.tilePositionY -= dt * (rm ? 0.05 : 0.35);
+    if (this.cutscene) this.interactions.update(-99999, -99999, time, rm);
+    else this.interactions.update(this.pair.x, this.pair.y, time, rm);
+    this.fadeOccluders();
 
     const moving = Math.hypot(this.controller.velocity.x, this.controller.velocity.y) > 1;
     this.wildlife?.update(dt, this.lighting.current.stars, this.pair, rm, this.focusAnimal);
