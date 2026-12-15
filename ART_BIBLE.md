@@ -34,5 +34,12 @@ Default travel: side by side, Cosmica on the left, inner hands joined between th
 ## Recurring motif
 **Two small stars joined by one golden thread** inside a circle. First seen on the standing stone in the First Lily Field. It must stay unexplained until the ending.
 
+## Regions so far
+- **First Lily Field**: warm meadow greens, white lilies, blue-green mountains, painterly round trees.
+- **Willowbrook Trail**: cooler, bluer greens; white birches with dark marks; a weeping willow; reeds and cattails; a brook drawn as layered strokes (bank, water, light core, ripples); warm wooden footbridge.
+
+## UI
+Cream cards (`rgba(250,246,236,.94)`), Fraunces serif for names, narration, title and prompts; Nunito for body text. Narration is italic blue-green. Choices are rounded cards with a numbered sage badge. Large touch targets (≥48 px). The title screen is a soft dark vignette over the live meadow.
+
 ## Lilies
 White trumpet lilies: six petals with faint green midribs, green-cream throat, rust-orange anthers. Five cluster variants. Later varieties (garden) add colour while keeping the drawing style.

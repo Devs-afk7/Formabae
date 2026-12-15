@@ -1,6 +1,6 @@
 # Project State — The Atlas of Elsewhere
 
-**Current phase:** 01 complete → next: **Phase 02 (Opening lily field, characters, initial explorable region)**
+**Current phase:** 02 complete → next: **Phase 03 (Wildlife sanctuary, 14 animals with real powers, companion selection)**
 **Last updated:** 2026-12-15
 
 Requirements: `docs/BRIEF.md` (verbatim user brief). Design decisions: `docs/superpowers/specs/2026-12-15-atlas-of-elsewhere-design.md`.
@@ -8,17 +8,17 @@ Requirements: `docs/BRIEF.md` (verbatim user brief). Design decisions: `docs/sup
 ## How to run
 ```
 npm install
-npm run dev      # http://localhost:5173 (or the port shown)
+npm run dev      # dev server
 npm test         # unit tests (Vitest)
 npm run build    # production build into dist/ (GitHub Pages ready, relative paths)
 ```
-Dev-only helpers: `[` / `]` shift the hour; `window.__atlas` (session, scene, setHour); `window.__game` (step the game in background tabs).
+Dev-only helpers: `[` / `]` shift the hour; `window.__atlas` (session, scene, audio, setHour); `window.__game` (step the game in background tabs).
 
 ## Phase roadmap
 | Phase | Scope | Status |
 |---|---|---|
 | 01 | Architecture, rendering, environment prototype, exploration foundation | COMPLETE |
-| 02 | Opening lily field, characters, meeting scene, dialogue engine, initial region | NOT STARTED |
+| 02 | Title, opening lily field cinematic, meeting, dialogue engine, audio, second region | COMPLETE |
 | 03 | Wildlife sanctuary, 14 animals, powers, companion selection | NOT STARTED |
 | 04 | Connected world, portable inventory, foldable chairs | NOT STARTED |
 | 05 | Day/night integration, campsite, camping interactions | NOT STARTED |
@@ -36,25 +36,32 @@ Statuses: NOT STARTED · IN PROGRESS · IMPLEMENTED · VERIFIED · INTEGRATED
 |---|---|---|
 | Project scaffold (Vite + TS + Phaser 3.90) | VERIFIED | build passes |
 | Versioned GameState + migrate | VERIFIED | unit tests |
-| SaveManager (localStorage, corrupt-safe) | VERIFIED | unit tests + reload in browser |
-| Autosave (4 s + page hide) | VERIFIED | reload restored position/hour/discoveries |
-| WorldClock (7 phases, continuous lighting) | VERIFIED | unit tests + visual night/golden checks |
-| Lighting system (sky, tint, glow, shafts, stars, fireflies, motes) | VERIFIED | desktop + phone |
-| Region data model + walkability + scatter | VERIFIED | unit tests; pond collision in browser |
-| Procedural art: lilies, grass, trees, rocks, stone, pond, backdrop, ground | VERIFIED | visual |
-| Character rig (parts, 11 expressions, blink, walk/stand/sit/crouch poses) | IMPLEMENTED | walk/stand + expressions seen; sit/crouch not yet exercised in a scene |
-| Couple walking holding hands | VERIFIED | hands meet between them |
-| Player movement: keyboard + tap/click to walk | VERIFIED | movement measured at 150 px/s |
-| Wind sway (field-wide gusts) | IMPLEMENTED | runs; visual timing not checked in a foreground tab |
-| Interaction system (proximity, marker, E/Space/tap, prompt button) | VERIFIED | stone conversation |
-| DOM UI: dialogue box, clock, toast, settings (reduced motion, time flow, text size, time-of-day, reset) | VERIFIED | dialogue + settings click-tested (reduce-motion toggle saves, Night button, close) |
-| Responsive layout (phone portrait) | VERIFIED | 375×812 |
-| Audio | NOT STARTED | Phase 02 |
-| Dialogue engine with branching | NOT STARTED | Phase 02 (Phase 01 has a linear observation box) |
-| Region transitions (exits) | IMPLEMENTED (data only) | only one region so far |
+| SaveManager / autosave / reload | INTEGRATED | position, region, flags, discoveries restored |
+| Start over keeps settings | VERIFIED | unit test (bug found in Phase 02) |
+| WorldClock + Lighting | INTEGRATED | overlay now follows camera zoom tweens |
+| Region model: walkability, scatter, rivers, bridges, exits | INTEGRATED | unit tests + browser |
+| Region travel (walk off an edge → fade → next region; revisit) | VERIFIED | meadow ↔ willowbrook |
+| Locked exits (flag-gated with gentle line / conversation) | VERIFIED | fog to the sanctuary |
+| Procedural art: meadow + brook sets | VERIFIED | visual |
+| Character rig (11 expressions, blink, poses, head turn) | INTEGRATED | sit/crouch/lie still to be exercised (Phases 04/05/09) |
+| Couple walking holding hands | INTEGRATED | |
+| Player movement keyboard + tap | INTEGRATED | |
+| Interaction system | INTEGRATED | 6 interactables |
+| Dialogue engine (branching, conditions, variants, recorded choices, cues) | VERIFIED | 7 unit tests + full opening playthroughs on two branches |
+| Director (camera pans, scripted walks, cues) | VERIFIED | opening with motion on and off |
+| Opening cinematic + meeting + hand-holding | VERIFIED | "K herya?" / "Kei haina." with shy smile; 3×2 choice branches |
+| Title screen (Begin / Continue / Begin again) | VERIFIED | |
+| Objectives (data-driven rule list) | VERIFIED | unit tests + browser |
+| Audio: generative music, wind, birds, crickets, water, chimes | IMPLEMENTED | signal measured (peak 0.13); not listened to by a human yet |
+| Settings: music on/volume, nature sounds, motion, time, text size, time of day, start over | VERIFIED (Phase 01 items) | new audio toggles not click-tested |
+| Content integrity tests (links, interactables, spawns, no ending spoilers) | VERIFIED | |
+| Wildlife / companion | NOT STARTED | Phase 03 |
+
+## Story flags in use
+openingDone, openingTone (warm/tease/kherya), openingTheory (dumb/sweet), softStart, keiHaina, hasBenchPhoto, carvingReaction (wonder/skeptic), sawBlankSign, foundCompass, reachedBrook, sanctuaryOpen (set in Phase 03).
 
 ## Known limitations
-- Browser pane testing runs in a background tab; animation was verified by stepping the game manually, not by real-time watching.
-- Main bundle is 1.2 MB (Phaser). Fine for Pages; may code-split in Phase 11.
-- Google Fonts are loaded from the web; offline play falls back to system fonts.
-- Personal letters are placeholders to be written by the user (Phase 09).
+- Testing ran in a background browser tab; motion was verified by stepping frames, audio by measuring the signal, not by watching or listening in real time.
+- Bundle 1.28 MB (Phaser). Fine for Pages; may code-split in Phase 11.
+- Google Fonts load from the web; offline falls back to system fonts.
+- Personal letters are placeholders for the user to rewrite (Phase 09).

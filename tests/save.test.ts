@@ -28,6 +28,20 @@ describe('GameState', () => {
   });
 });
 
+describe('Session.reset', () => {
+  it('forgets progress but keeps settings', async () => {
+    const { Session } = await import('../src/core/Session');
+    const s = new Session();
+    s.state.story.flags.openingDone = true;
+    s.state.settings.reducedMotion = true;
+    s.state.settings.musicVolume = 0.2;
+    s.reset();
+    expect(s.state.story.flags.openingDone).toBeUndefined();
+    expect(s.state.settings.reducedMotion).toBe(true);
+    expect(s.state.settings.musicVolume).toBe(0.2);
+  });
+});
+
 describe('SaveManager', () => {
   it('load with nothing stored returns initial state', () => {
     const m = new SaveManager(new MemoryStorage());

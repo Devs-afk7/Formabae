@@ -116,9 +116,11 @@ export class CharacterRig extends Phaser.GameObjects.Container {
       if (this.blinking <= 0) this.refreshFace();
     }
 
-    const lookX = this.facing === 'left' ? -2.4 : this.facing === 'right' ? 2.4 : 0;
+    const lookX = this.facing === 'left' ? -3.6 : this.facing === 'right' ? 3.6 : 0;
     this.face.x = Phaser.Math.Linear(this.face.x, lookX + this.look * 2, 0.2);
-    this.hairFront.x = this.face.x * 0.25;
+    this.hairFront.x = this.face.x * 0.3;
+    this.headSkin.x = this.face.x * 0.22;
+    this.head.x = this.face.x * 0.35;
     this.torso.scaleX = INV * (this.facing === 'left' || this.facing === 'right' ? 0.94 : 1);
 
     let bob = 0;

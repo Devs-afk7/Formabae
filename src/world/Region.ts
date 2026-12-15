@@ -28,6 +28,8 @@ export interface ExitDef {
   /** story flag required to pass, with a gentle line if not met */
   requires?: string;
   lockedLine?: string;
+  /** interaction id to play when blocked (instead of lockedLine) */
+  lockedConv?: string;
 }
 
 export interface RegionDef {
@@ -49,7 +51,12 @@ export interface RegionDef {
   seed?: number;
   paths?: { points: [number, number][]; width: number }[];
   water?: { x: number; y: number; rx: number; ry: number }[];
+  rivers?: { points: [number, number][]; width: number }[];
+  /** walkable areas that override blockers (bridges, stepping paths) */
+  bridges?: Shape[];
   scatter?: ScatterDef[];
+  /** ground colours [near-horizon, foreground] and brush stroke colours */
+  palette?: { base: [string, string]; strokes: string[] };
 }
 
 export interface ScatterDef {
@@ -76,8 +83,25 @@ export function pointInShape(s: Shape, x: number, y: number): boolean {
 
 export function isWalkable(r: RegionDef, x: number, y: number): boolean {
   if (x < EDGE || y < EDGE || x > r.width - EDGE || y > r.height - EDGE) return false;
+  for (const b of r.bridges ?? []) if (pointInShape(b, x, y)) return true;
   for (const b of r.blockers) if (pointInShape(b, x, y)) return false;
   return true;
+}
+
+/** Approximate a river centre-line with overlapping water ellipses for collision. */
+export function riverBlockers(points: [number, number][], width: number): Shape[] {
+  const out: Shape[] = [];
+  const step = width * 0.4;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      out.push({ kind: 'ellipse', x: ax + (bx - ax) * t, y: ay + (by - ay) * t, rx: width / 2, ry: width / 2, tag: 'water' });
+    }
+  }
+  return out;
 }
 
 /** Spiral search outward for the closest walkable point. */

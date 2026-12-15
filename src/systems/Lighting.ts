@@ -92,7 +92,17 @@ export class LightingSystem {
     this.shafts.forEach((s, i) => s.setPosition(ox + vw * (0.15 + i * 0.22), oy - 40 / zoom).setDisplaySize(vw * 0.13, vh * 1.5));
   }
 
+  private lastZoom = -1;
+  private lastW = -1;
+
   update(hour: number, timeMs: number) {
+    // keep overlays covering the screen through camera zoom tweens and resizes
+    const cam = this.scene.cameras.main;
+    if (cam.zoom !== this.lastZoom || cam.width !== this.lastW) {
+      this.lastZoom = cam.zoom;
+      this.lastW = cam.width;
+      this.resize(cam.width, cam.height, cam.zoom);
+    }
     const L = (this.current = lightingAt(hour));
     // sky: redraw only when the colour visibly changes
     const keyStr = `${L.sky[0]}-${L.sky[1]}`;

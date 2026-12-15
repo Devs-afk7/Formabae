@@ -22,6 +22,12 @@ Recurring: Cosmica "K herya?" → Neilu, shyly smiling: "Kei haina."
 Vocabulary: Cosmilu, Cosmo, Heeru, Meownie Coonie, Chup, Stewpid, Golden Retriever.
 Investigation rhythm: Neilu discovers → proposes something ridiculous → Cosmica: "U dumb. Chup." → she finds the real detail → the player carries out her plan → a meaningful discovery. Neilu is sometimes genuinely right.
 
+## Phase 02 content
+- **Title**: "The Atlas of Elsewhere: a small adventure, for Cosmica". Begin / Continue / Begin again.
+- **Opening**: fade from cream; the camera descends from the mountains over the lilies to Cosmica, alone. Narration. She looks around. Neilu appears through the flowers, notices her, says hello twice. Choices: warm ("Neilu? What are you doing here?"), tease ("Do I know you, stranger?"), or "K herya?" → "Kei haina." with a shy smile. Neilu's theory ("the universe made a whole field about it") → "U dumb. Chup." or "…that's actually a little sweet". A glint far to the east. Neilu offers his hand; Cosmica's reply varies by earlier choices. They walk on holding hands.
+- **First Lily Field discoveries**: the symbol stone; an old photograph of a lake, a tree and a bench at sunset with two figures (foreshadows the ending, flag `hasBenchPhoto`); a carving: "You have been here before" (wonder/skeptic choice).
+- **Willowbrook Trail**: birches, a willow, a brook with a footbridge, stepping stones holding a brass compass whose needle points at Cosmica (the glint), a signpost with every name carefully scraped off (first hint of the vanished settlement and its cartographer; Neilu's "follow all four directions at once" plan → Cosmica notices the ruler-drawn lines). Fog to the east hides animal calls: the sanctuary (Phase 03).
+
 ## Phase 01 content
 - First Lily Field prototype: 3200×2200 meadow, ~1100 lilies, pond, five trees, footpath, distant mountains.
 - The symbol stone: the first unexplained symbol, with a short exchange.

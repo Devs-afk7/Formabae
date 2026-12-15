@@ -38,14 +38,20 @@ export class CouplePair extends Phaser.GameObjects.Container {
     this.neilu.setPose(p);
   }
 
+  /** set travel speed without touching poses (used while scripted) */
+  setSpeedValue(pxPerSec: number) {
+    this.speed = pxPerSec;
+  }
+
   setSpeed(pxPerSec: number) {
     this.speed = pxPerSec;
     this.setPose(pxPerSec > 1 ? 'walk' : 'stand');
   }
 
   tick(dt: number) {
-    this.cosmica.tick(dt, this.speed);
-    this.neilu.tick(dt, this.speed);
+    const sp = (r: CharacterRig) => this.speed || (r.getData('scriptSpeed') as number) || 0;
+    this.cosmica.tick(dt, sp(this.cosmica));
+    this.neilu.tick(dt, sp(this.neilu));
     // Neilu sits slightly behind in depth so overlaps read naturally
     this.sort('y');
     if (this.holdingHands) this.solveHands();

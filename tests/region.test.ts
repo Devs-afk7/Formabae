@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isWalkable, nearestWalkable, scatterPoints, distToPaths, type RegionDef } from '../src/world/Region';
+import { isWalkable, nearestWalkable, scatterPoints, distToPaths, riverBlockers, type RegionDef } from '../src/world/Region';
 import { mulberry32 } from '../src/core/rng';
 
 const region: RegionDef = {
@@ -36,6 +36,16 @@ describe('Region walkability', () => {
   });
   it('nearestWalkable keeps a walkable point unchanged', () => {
     expect(nearestWalkable(region, 100, 600)).toEqual({ x: 100, y: 600 });
+  });
+});
+
+describe('bridges and rivers', () => {
+  const river = riverBlockers([[500, 0], [500, 800]], 100);
+  const r2: RegionDef = { ...region, blockers: river, bridges: [{ kind: 'rect', x: 430, y: 380, w: 140, h: 40, tag: 'wall' }] };
+  it('river blocks crossing except on the bridge', () => {
+    expect(isWalkable(r2, 500, 200)).toBe(false);
+    expect(isWalkable(r2, 500, 400)).toBe(true);
+    expect(isWalkable(r2, 300, 200)).toBe(true);
   });
 });
 

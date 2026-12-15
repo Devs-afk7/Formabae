@@ -31,9 +31,13 @@ export class Session {
     if (this.dirty) this.saveNow();
   }
 
+  /** Start the journey over. Player preferences (sound, motion, text size) are kept. */
   reset() {
+    const settings = { ...this.state.settings };
     this.saves.clear();
     this.state = this.saves.load();
+    this.state.settings = settings;
+    this.saveNow();
   }
 }
 

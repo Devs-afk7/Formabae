@@ -296,7 +296,19 @@ export interface GroundSpec {
   strokes: string[];
   paths: { points: [number, number][]; width: number }[];
   water: { x: number; y: number; rx: number; ry: number }[];
+  rivers?: { points: [number, number][]; width: number }[];
   horizon: number; // y where the walkable ground begins
+}
+
+function strokeSmooth(ctx: CanvasRenderingContext2D, pts: [number, number][]) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  ctx.stroke();
 }
 
 function flowAngle(x: number, y: number) {
@@ -379,6 +391,38 @@ export function paintGround(scene: Phaser.Scene, g: GroundSpec) {
       ctx.fillStyle = rng() < 0.5 ? 'rgba(140,130,105,0.5)' : 'rgba(250,246,236,0.5)';
       ellipse(ctx, x, y, range(rng, 1, 2.2), range(rng, 0.8, 1.6));
       ctx.fill();
+    }
+  }
+
+  // rivers: muddy bank, water, ripples
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const rv of g.rivers ?? []) {
+    ctx.strokeStyle = 'rgba(95,90,60,0.35)';
+    ctx.lineWidth = rv.width + 34;
+    strokeSmooth(ctx, rv.points);
+    ctx.strokeStyle = '#5d7d6f';
+    ctx.lineWidth = rv.width + 8;
+    strokeSmooth(ctx, rv.points);
+    ctx.strokeStyle = C.water;
+    ctx.lineWidth = rv.width - 6;
+    strokeSmooth(ctx, rv.points);
+    ctx.strokeStyle = '#9dbfbb';
+    ctx.lineWidth = rv.width * 0.35;
+    ctx.globalAlpha = 0.5;
+    strokeSmooth(ctx, rv.points);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(244,239,225,0.4)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < rv.points.length * 18; i++) {
+      const k = Math.floor(rng() * (rv.points.length - 1));
+      const t = rng();
+      const x = rv.points[k][0] + (rv.points[k + 1][0] - rv.points[k][0]) * t + range(rng, -rv.width * 0.3, rv.width * 0.3);
+      const y = rv.points[k][1] + (rv.points[k + 1][1] - rv.points[k][1]) * t;
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y);
+      ctx.quadraticCurveTo(x, y + 2, x + 7, y);
+      ctx.stroke();
     }
   }
 

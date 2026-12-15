@@ -48,5 +48,14 @@ tests/          Vitest specs for core/world
 - **Screen overlays:** sized in unzoomed units (`Lighting.resize(w,h,zoom)`), because scroll-factor-0 objects still scale with camera zoom.
 - **Testing in background tabs:** `window.__game.step(t, dt)` advances the game when `requestAnimationFrame` is paused.
 
+## Added in Phase 02
+- `core/Dialogue.ts`: `Conversation` data (nodes with speaker, text, expr, variants, choices, set, cue, if) + `DialogueRunner` + `evalCondition`. Choices are recorded as flags `choice:<conv>:<node>`.
+- `data/dialogue/*`: all conversation content; `data/dialogue/index.ts` maps interactable ids → conversations.
+- `story/Director.ts`: promise-based cinematic helpers (pan/zoom, scripted walk of one rig, say with expressions and cues).
+- `story/opening.ts`: the opening cinematic. `story/objectives.ts` + `data/objectives.ts`: first-matching-rule objective.
+- `audio/AudioManager.ts`: WebAudio synthesis (music, ambience by region and hour, chimes). Starts on the title-screen click.
+- `ui/Hud.ts`: title screen, conversation player with numbered choices (keys 1–9), objective line, cinematic mode, screen fades.
+- WorldScene: `cutscene` flag owns input; exits trigger fade → `scene.restart()` with the new region; locked exits play a line or conversation.
+
 ## Planned systems (later phases)
-Dialogue engine (02), Audio manager (02), Companion system (03), Inventory + chairs (04), Camp (05), Investigation engine (06–07), Garden + crafting (08), Incidents + rest activities (09), Cinematic sequencer (02, extended in 10).
+Companion system (03), Inventory + chairs (04), Camp (05), Investigation engine (06–07), Garden + crafting (08), Incidents + rest activities (09), Cinematic sequencer (02, extended in 10).

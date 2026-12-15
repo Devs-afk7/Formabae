@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { session } from '../core/Session';
 import { getRegion } from '../data/regions';
-import { scatterPoints, type RegionDef } from '../world/Region';
+import { pointInShape, scatterPoints, type ExitDef, type RegionDef } from '../world/Region';
 import { paintBackdrop, paintGround } from '../render/natureArt';
 import { TEX } from '../render/palette';
 import { mulberry32 } from '../core/rng';
@@ -11,13 +11,21 @@ import { WindSystem } from '../systems/Wind';
 import { LightingSystem } from '../systems/Lighting';
 import { InteractionSystem } from '../systems/Interactables';
 import { HOURS_PER_SECOND, normaliseHour } from '../core/WorldClock';
-import { OBSERVATIONS } from '../data/interactions';
+import { INTERACTIONS } from '../data/dialogue';
+import { evalCondition } from '../core/Dialogue';
 import { ui } from '../ui/Hud';
+import { audio } from '../audio/AudioManager';
+import { Director } from '../story/Director';
+import { runOpening } from '../story/opening';
+import { refreshObjective } from '../story/objectives';
 
 const INV = 1 / TEX;
 
-/** Origin rules per prop family (bottom-centre unless listed). */
-const FLAT_PROPS = new Set(['lilypad']);
+/** Props drawn flat on the ground (below everything that stands). */
+const FLAT_PROPS = new Set(['lilypad', 'bridge', 'steppingStones', 'photo']);
+
+/** Per-page-load flags (not saved). */
+const runtime = { titleDone: false, fadeInOnCreate: false };
 
 export class WorldScene extends Phaser.Scene {
   region!: RegionDef;
@@ -26,9 +34,15 @@ export class WorldScene extends Phaser.Scene {
   wind!: WindSystem;
   lighting!: LightingSystem;
   interactions!: InteractionSystem;
+  director!: Director;
+  /** true while a scripted moment owns the characters and camera */
+  cutscene = false;
   private saveTimer = 0;
   private hourEmitTimer = 0;
   private tapMarker!: Phaser.GameObjects.Image;
+  private transitioning = false;
+  private lockedCooldown = 0;
+  private fog: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super('world');
@@ -39,21 +53,29 @@ export class WorldScene extends Phaser.Scene {
     this.region = getRegion(st.world.regionId);
     const r = this.region;
     const horizon = r.horizon ?? 0;
+    this.transitioning = false;
+    this.cutscene = false;
+    this.fog = [];
     if (!st.world.visitedRegions.includes(r.id)) st.world.visitedRegions.push(r.id);
+    if (!st.world.unlockedRegions.includes(r.id)) st.world.unlockedRegions.push(r.id);
 
     this.cameras.main.setBounds(0, 0, r.width, r.height).setBackgroundColor('#1f3326');
     this.lighting = new LightingSystem(this, r.width, horizon, r.height);
 
-    // painted world
+    const pal = r.palette ?? {
+      base: ['#90ad73', '#6f8f58'] as [string, string],
+      strokes: ['#5f7d4f', '#9cb59a', '#a9bf7f', '#4e6e45', '#c3d4bd', '#7f9d63'],
+    };
     this.add.image(0, 0, paintGround(this, {
       key: `ground_${r.id}`,
       width: r.width,
       height: r.height,
       seed: r.seed ?? 1,
-      base: ['#90ad73', '#6f8f58'],
-      strokes: ['#5f7d4f', '#9cb59a', '#a9bf7f', '#4e6e45', '#c3d4bd', '#7f9d63'],
+      base: pal.base,
+      strokes: pal.strokes,
       paths: r.paths ?? [],
       water: r.water ?? [],
+      rivers: r.rivers ?? [],
       horizon,
     })).setOrigin(0).setDepth(-995);
     if (horizon > 0) {
@@ -63,18 +85,123 @@ export class WorldScene extends Phaser.Scene {
 
     this.wind = new WindSystem();
     this.interactions = new InteractionSystem(this);
+    this.buildProps();
+    this.addWaterShimmer();
+    this.lighting.enableParticles();
 
+    // the couple
+    const start = st.world.x >= 0 ? { x: st.world.x, y: st.world.y } : r.spawn;
+    this.pair = new CouplePair(this, start.x, start.y);
+    this.pair.setReducedMotion(st.settings.reducedMotion);
+    this.controller = new PlayerController(this, r);
+    this.director = new Director(this, this.pair);
+
+    this.cameras.main.startFollow(this.pair, true, 0.08, 0.08, 0, 40);
+    this.applyZoom();
+    this.scale.on('resize', this.onResize, this);
+
+    this.tapMarker = this.add.image(0, 0, 'softGlow').setScale(0.3).setAlpha(0).setDepth(8400)
+      .setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff4d6);
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (!this.canControl()) return;
+      this.controller.walkTo(p.worldX, p.worldY);
+      this.tapMarker.setPosition(p.worldX, p.worldY).setAlpha(0.8).setScale(0.18);
+      this.tweens.add({ targets: this.tapMarker, alpha: 0, scale: 0.4, duration: 600 });
+    });
+
+    this.interactions.onNearChange = (it) => session.bus.emit('nearInteractable', { id: it?.id ?? null, label: it?.label });
+    this.interactions.onTapFar = (it) => {
+      if (this.canControl()) this.controller.walkTo(it.x, it.y + 34, () => this.interactions.triggerNearest());
+    };
+    this.interactions.onTrigger = (it) => {
+      if (this.canControl()) void this.runInteraction(it.id);
+    };
+    const offs = [
+      session.bus.on('requestInteract', () => this.interactions.triggerNearest()),
+    ];
+
+    this.setupDebug();
+    audio.setAmbience((r.ambience as never) ?? 'meadow');
+    const onHide = () => {
+      if (document.hidden) this.persist(true);
+    };
+    const onPageHide = () => this.persist(true);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.onResize, this);
+      offs.forEach((f) => f());
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+    });
+
+    void this.begin();
+  }
+
+  /** Title screen (once per page load), then story beats for this region. */
+  private async begin() {
+    if (runtime.fadeInOnCreate) {
+      runtime.fadeInOnCreate = false;
+      void ui.fadeTo(0, 700, '#1f3326');
+    }
+    if (!runtime.titleDone) {
+      this.cutscene = true;
+      const cam = this.cameras.main;
+      cam.stopFollow();
+      cam.setZoom(Math.max(0.9, this.baseZoom() * 0.8));
+      cam.centerOn(Math.min(this.region.width / 2, this.pair.x + 200), (this.region.horizon ?? 300) - 20);
+      const hasProgress = !!session.state.story.flags.openingDone;
+      const choice = await ui.showTitle(hasProgress);
+      runtime.titleDone = true;
+      if (choice === 'new' && hasProgress) {
+        session.reset();
+        this.scene.restart();
+        return;
+      }
+      this.cutscene = false;
+      ui.setCinematic(false);
+      cam.startFollow(this.pair, true, 0.08, 0.08, 0, 40);
+      cam.setZoom(this.baseZoom());
+    }
+    if (this.region.id === 'firstMeadow' && !session.state.story.flags.openingDone) {
+      await runOpening(this);
+    } else {
+      session.bus.emit('regionEntered', { id: this.region.id, name: this.region.name });
+    }
+    if (this.region.id === 'willowbrook') session.state.story.flags.reachedBrook = true;
+    this.updateObjective();
+  }
+
+  updateObjective() {
+    refreshObjective(session.state);
+    ui.setObjective(session.state.story.objective);
+  }
+
+  canControl() {
+    return !this.cutscene && !this.transitioning && !ui.dialogueOpen;
+  }
+
+  private buildProps() {
+    const r = this.region;
     for (const p of r.props) {
+      if (p.type === 'fogbank') {
+        this.buildFog(p.x, p.y);
+        if (p.interact && !session.state.story.flags.sanctuaryOpen) {
+          this.interactions.add({ id: p.interact, x: p.x - 120, y: p.y, label: INTERACTIONS[p.interact]?.label ?? '', radius: 140 });
+        }
+        continue;
+      }
       const img = this.add.image(p.x, p.y, p.type).setScale(INV * (p.scale ?? 1));
       if (FLAT_PROPS.has(p.type)) img.setOrigin(0.5).setDepth(p.y - 2000);
       else img.setOrigin(0.5, 1).setDepth(p.y);
-      if (p.type.startsWith('tree')) this.wind.add(img, 0.012);
+      if (p.type.startsWith('tree') || p.type.startsWith('birch') || p.type === 'willow') this.wind.add(img, 0.012);
+      if (p.type === 'reeds') this.wind.add(img, 0.14);
       if (p.interact) {
         this.interactions.add({
           id: p.interact,
           x: p.x,
           y: p.y,
-          label: OBSERVATIONS[p.interact]?.label ?? 'Something curious',
+          label: INTERACTIONS[p.interact]?.label ?? 'Something curious',
           radius: 95,
           sprite: img,
         });
@@ -87,85 +214,69 @@ export class WorldScene extends Phaser.Scene {
         if (s.sway) this.wind.add(img, s.type === 'lily' ? 0.12 : 0.16);
       }
     }
-    this.addWaterShimmer();
-    this.lighting.enableParticles();
-
-    // the couple
-    const start = st.world.x >= 0 ? { x: st.world.x, y: st.world.y } : r.spawn;
-    this.pair = new CouplePair(this, start.x, start.y);
-    this.pair.setReducedMotion(st.settings.reducedMotion);
-    this.controller = new PlayerController(this, r);
-
-    this.cameras.main.startFollow(this.pair, true, 0.08, 0.08, 0, 40);
-    this.applyZoom();
-    this.scale.on('resize', this.onResize, this);
-
-    this.tapMarker = this.add.image(0, 0, 'softGlow').setScale(0.3).setAlpha(0).setDepth(8400)
-      .setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff4d6);
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (!this.controller.enabled) return;
-      this.controller.walkTo(p.worldX, p.worldY);
-      this.tapMarker.setPosition(p.worldX, p.worldY).setAlpha(0.8).setScale(0.18);
-      this.tweens.add({ targets: this.tapMarker, alpha: 0, scale: 0.4, duration: 600 });
-    });
-
-    // interactions → observations (full dialogue engine arrives in Phase 02)
-    this.interactions.onNearChange = (it) => session.bus.emit('nearInteractable', { id: it?.id ?? null, label: it?.label });
-    this.interactions.onTapFar = (it) => this.controller.walkTo(it.x, it.y + 30, () => this.interactions.triggerNearest());
-    this.interactions.onTrigger = (it) => {
-      if (!ui.dialogueOpen) this.runObservation(it.id);
-    };
-    const off = session.bus.on('requestInteract', () => this.interactions.triggerNearest());
-    this.events.once('shutdown', off);
-
-    this.setupDebug();
-    session.bus.emit('regionEntered', { id: r.id, name: r.name });
-    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.persist(true);
-    });
-    window.addEventListener('pagehide', () => this.persist(true));
   }
 
-  private runObservation(id: string) {
-    const obs = OBSERVATIONS[id];
-    if (!obs) return;
-    this.controller.enabled = false;
+  private buildFog(x: number, y: number) {
+    if (session.state.story.flags.sanctuaryOpen) return;
+    const rng = mulberry32(99);
+    for (let i = 0; i < 26; i++) {
+      const fx = x + (rng() - 0.3) * 360;
+      const fy = y + (rng() - 0.5) * 700;
+      const f = this.add.image(fx, fy, 'softGlow').setTint(0xf4efe1).setAlpha(0.55 + rng() * 0.3)
+        .setScale(3 + rng() * 3, 2 + rng() * 2).setDepth(7000);
+      this.fog.push(f);
+      this.tweens.add({ targets: f, x: fx + 40 + rng() * 40, duration: 5000 + rng() * 4000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
+  async runInteraction(id: string) {
+    const entry = INTERACTIONS[id];
+    if (!entry) return;
     this.controller.stop();
-    const pair = this.pair;
-    ui.showSequence(obs.lines, (line) => {
-      if (line.speaker === 'cosmica' && line.expr) pair.cosmica.setExpression(line.expr as never);
-      if (line.speaker === 'neilu' && line.expr) pair.neilu.setExpression(line.expr as never);
-    }, () => {
-      this.controller.enabled = true;
-      pair.cosmica.setExpression('neutral');
-      pair.neilu.setExpression('neutral');
-      if (!session.state.discoveries.includes(id)) session.state.discoveries.push(id);
-      session.markDirty();
-    });
+    this.cutscene = true;
+    await this.director.say(entry.conv);
+    this.pair.cosmica.setExpression('neutral');
+    this.pair.neilu.setExpression('neutral');
+    if (entry.discovery && !session.state.discoveries.includes(id)) {
+      session.state.discoveries.push(id);
+      audio.chime();
+    }
+    this.cutscene = false;
+    this.updateObjective();
+    session.markDirty();
   }
 
   private addWaterShimmer() {
-    for (const w of this.region.water ?? []) {
-      for (let i = 0; i < 14; i++) {
-        const x = w.x + (Math.random() - 0.5) * w.rx * 1.4;
-        const y = w.y + (Math.random() - 0.5) * w.ry * 1.2;
+    const spots: { x: number; y: number; rx: number; ry: number }[] = [...(this.region.water ?? [])];
+    for (const rv of this.region.rivers ?? []) {
+      for (const [x, y] of rv.points) spots.push({ x, y, rx: rv.width * 0.4, ry: rv.width * 0.6 });
+    }
+    const rng = mulberry32(5);
+    for (const w of spots) {
+      const n = Math.max(3, Math.round((w.rx * w.ry) / 2500));
+      for (let i = 0; i < n; i++) {
+        const x = w.x + (rng() - 0.5) * w.rx * 1.4;
+        const y = w.y + (rng() - 0.5) * w.ry * 1.2;
         const s = this.add.image(x, y, 'softGlow').setBlendMode(Phaser.BlendModes.ADD)
           .setScale(0.5, 0.06).setAlpha(0).setDepth(y - 1999);
         this.tweens.add({
-          targets: s, alpha: { from: 0, to: 0.35 }, x: x + 14, duration: 2200 + Math.random() * 1800,
-          yoyo: true, repeat: -1, delay: Math.random() * 3000, ease: 'Sine.easeInOut',
+          targets: s, alpha: { from: 0, to: 0.35 }, x: x + 14, duration: 2200 + rng() * 1800,
+          yoyo: true, repeat: -1, delay: rng() * 3000, ease: 'Sine.easeInOut',
         });
       }
     }
   }
 
-  private applyZoom() {
+  baseZoom() {
     const { width, height } = this.scale;
     // aim to show roughly 780×520 world px: close enough to read faces, wide enough to explore
-    const z = Phaser.Math.Clamp(Math.sqrt((width * height) / (780 * 520)), 0.7, 2.4);
-    this.cameras.main.setZoom(z);
-    this.lighting.resize(width, height, z);
+    return Phaser.Math.Clamp(Math.sqrt((width * height) / (780 * 520)), 0.7, 2.4);
+  }
+
+  private applyZoom() {
+    const z = this.baseZoom();
+    if (!this.cutscene) this.cameras.main.setZoom(z);
+    this.lighting.resize(this.scale.width, this.scale.height, this.cameras.main.zoom);
   }
 
   private onResize() {
@@ -173,6 +284,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private persist(force = false) {
+    if (this.transitioning) return;
     const st = session.state;
     st.world.x = Math.round(this.pair.x);
     st.world.y = Math.round(this.pair.y);
@@ -181,16 +293,54 @@ export class WorldScene extends Phaser.Scene {
     else session.markDirty();
   }
 
+  private checkExits(dt: number) {
+    if (this.lockedCooldown > 0) this.lockedCooldown -= dt;
+    const { x, y } = this.pair;
+    for (const e of this.region.exits) {
+      if (!pointInShape({ kind: 'rect', x: e.x, y: e.y, w: e.w, h: e.h, tag: 'wall' }, x, y)) continue;
+      if (e.requires && !evalCondition({ flag: e.requires }, session.state)) {
+        this.blockedAtExit(e);
+      } else void this.travel(e);
+      return;
+    }
+  }
+
+  private blockedAtExit(e: ExitDef) {
+    // step back out of the exit zone, towards the region centre
+    const cx = this.region.width / 2;
+    this.pair.x += this.pair.x > cx ? -46 : 46;
+    this.controller.stop();
+    if (this.lockedCooldown > 0) return;
+    this.lockedCooldown = 4000;
+    if (e.lockedConv) void this.runInteraction(e.lockedConv);
+    else if (e.lockedLine) ui.toast(e.lockedLine, 2800);
+  }
+
+  private async travel(e: ExitDef) {
+    this.transitioning = true;
+    this.controller.stop();
+    const st = session.state;
+    st.world.regionId = e.to;
+    st.world.x = e.arrive.x;
+    st.world.y = e.arrive.y;
+    session.saveNow();
+    await ui.fadeTo(1, 600, '#1f3326');
+    runtime.fadeInOnCreate = true;
+    this.scene.restart();
+  }
+
   private setupDebug() {
     const kb = this.input.keyboard;
-    // gentle time controls (also exposed in the settings panel)
     kb?.on('keydown-OPEN_BRACKET', () => this.shiftHour(-1));
     kb?.on('keydown-CLOSED_BRACKET', () => this.shiftHour(1));
-    (window as unknown as Record<string, unknown>).__atlas = {
-      session,
-      scene: this,
-      setHour: (h: number) => { session.state.world.hour = normaliseHour(h); },
-    };
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).__atlas = {
+        session,
+        scene: this,
+        audio,
+        setHour: (h: number) => { session.state.world.hour = normaliseHour(h); },
+      };
+    }
   }
 
   shiftHour(d: number) {
@@ -207,19 +357,25 @@ export class WorldScene extends Phaser.Scene {
       if (st.world.hour < before) st.world.day += 1;
     }
 
-    const pos = this.controller.update(dt, this.pair);
-    this.pair.setPosition(pos.x, pos.y);
-    this.pair.setDepth(pos.y);
-    const v = this.controller.velocity;
-    this.pair.setSpeed(Math.hypot(v.x, v.y));
-    this.pair.setFacing(this.controller.lastFacing);
-    this.pair.tick(dt);
-
     const rm = st.settings.reducedMotion;
+    if (!this.cutscene && !this.transitioning) {
+      this.controller.enabled = !ui.dialogueOpen;
+      const pos = this.controller.update(dt, this.pair);
+      this.pair.setPosition(pos.x, pos.y);
+      const v = this.controller.velocity;
+      this.pair.setSpeed(Math.hypot(v.x, v.y));
+      this.pair.setFacing(this.controller.lastFacing);
+      this.checkExits(dt);
+    } else {
+      this.pair.setSpeedValue(0);
+    }
+    this.pair.setDepth(this.pair.y);
+    this.pair.tick(dt);
     this.pair.setReducedMotion(rm);
+
     this.wind.update(time, this.cameras.main.worldView, rm);
     this.lighting.update(st.world.hour, time);
-    this.interactions.update(pos.x, pos.y, time, rm);
+    this.interactions.update(this.pair.x, this.pair.y, time, rm);
 
     this.hourEmitTimer += dt;
     if (this.hourEmitTimer > 500) {
