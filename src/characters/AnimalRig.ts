@@ -186,6 +186,12 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     this.shadow.setScale(this.pose === 'sleep' ? 1.15 : 1, 1);
   }
 
+  setShadow(dx: number, stretch: number, alpha: number) {
+    this.shadow.x = dx * 0.4;
+    this.shadow.scaleX = stretch * (this.pose === 'sleep' ? 1.15 : 1);
+    this.shadow.fillAlpha = alpha * 1.4;
+  }
+
   /** Spawn little hearts or sparkles above the head. */
   burst(kind: 'heart' | 'sparkle' | 'dirt', n = 4) {
     const sc = this.scene;

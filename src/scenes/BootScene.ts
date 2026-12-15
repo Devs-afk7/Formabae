@@ -6,6 +6,7 @@ import { paintSanctuary } from '../render/sanctuaryArt';
 import { paintAnimals } from '../render/animalArt';
 import { ANIMALS } from '../data/animals';
 import { paintForest } from '../render/forestArt';
+import { paintCamp } from '../render/campArt';
 import { COSMICA, NEILU } from '../characters/defs';
 
 /** Paints every shared texture, then hands over to the world. */
@@ -22,6 +23,7 @@ export class BootScene extends Phaser.Scene {
     paintSanctuary(this);
     paintAnimals(this, ANIMALS);
     paintForest(this);
+    paintCamp(this);
     this.scene.start('world');
   }
 }

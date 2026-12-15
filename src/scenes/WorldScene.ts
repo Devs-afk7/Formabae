@@ -25,6 +25,10 @@ import { openAnimal, useCompanionAbility, nearestSpot } from '../story/companion
 import { REGIONS } from '../data/regions';
 import { nearestWalkable } from '../world/Region';
 import { RestController } from '../systems/RestController';
+import { CampController } from '../systems/CampController';
+import { shadowAt } from '../core/Sky';
+import { phaseOf, type DayPhase } from '../core/WorldClock';
+import { pickBark } from '../data/barks';
 
 const INV = 1 / TEX;
 
@@ -56,9 +60,12 @@ export class WorldScene extends Phaser.Scene {
   wildlife?: WildlifeSystem;
   companion?: Companion;
   rest!: RestController;
+  camp!: CampController;
   private fallsSprite?: Phaser.GameObjects.TileSprite;
   /** trees and buildings that fade when the couple walks behind them */
   private tallProps: Phaser.GameObjects.Image[] = [];
+  private scatterImgs: Phaser.GameObjects.Image[] = [];
+  private nightGlows: Phaser.GameObjects.Image[] = [];
   /** animal whose card is open (holds still) */
   focusAnimal: string | null = null;
   /** set by the animal card when "choose" is pressed */
@@ -79,6 +86,10 @@ export class WorldScene extends Phaser.Scene {
     this.cutscene = false;
     this.fog = [];
     this.tallProps = [];
+    this.scatterImgs = [];
+    this.nightGlows = [];
+    this.shimmer = [];
+    this.lastPhase = null;
     if (!st.world.visitedRegions.includes(r.id)) st.world.visitedRegions.push(r.id);
     if (!st.world.unlockedRegions.includes(r.id)) st.world.unlockedRegions.push(r.id);
 
@@ -141,8 +152,17 @@ export class WorldScene extends Phaser.Scene {
     this.tapMarker = this.add.image(0, 0, 'softGlow').setScale(0.3).setAlpha(0).setDepth(8400)
       .setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff4d6);
     this.rest = new RestController(this);
-    ui.bag.toolAction = (u) => this.rest.toolAction(u);
-    ui.bag.onUse = (u) => this.rest.useTool(u);
+    this.camp = new CampController(this);
+    ui.bag.toolAction = (u) => this.rest.toolAction(u) ?? this.camp.toolAction(u);
+    ui.bag.onUse = (u) => (u === 'camp' ? this.camp.useTool(u) : this.rest.useTool(u));
+    const campNow = () => {
+      if (!this.canControl()) return;
+      if (this.camp.here) void this.camp.enter();
+      else void this.camp.setup();
+    };
+    ui.onCamp = campNow;
+    ui.campBtn.hidden = r.outdoor === false;
+    this.input.keyboard?.on('keydown-C', campNow);
     this.input.keyboard?.on('keydown-B', () => {
       if (!this.cutscene && !ui.animalCard.isOpen) ui.bag.toggle();
     });
@@ -163,6 +183,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.canControl()) return;
       if (it.id.startsWith('animal:')) void openAnimal(this, it.id.slice(7));
       else if (it.id === 'our_chairs') void this.rest.sitDown();
+      else if (it.id === 'our_camp') void this.camp.enter();
       else void this.runInteraction(it.id);
     };
     const offs = [
@@ -269,6 +290,39 @@ export class WorldScene extends Phaser.Scene {
     return !this.cutscene && !this.transitioning && !ui.dialogueOpen && !this.rest?.placing;
   }
 
+  private lastPhase: DayPhase | null = null;
+  private todTimer = 0;
+  private shimmer: Phaser.GameObjects.Image[] = [];
+
+  /** Shadows, water colour, wildlife and little spoken lines follow the clock. */
+  private applyTimeOfDay(dt: number) {
+    const st = session.state;
+    const sh = shadowAt(st.world.hour);
+    this.pair.cosmica.setShadow(sh.dx, sh.stretch, sh.alpha);
+    this.pair.neilu.setShadow(sh.dx, sh.stretch, sh.alpha);
+    this.companion?.rig.setShadow(sh.dx, sh.stretch, sh.alpha);
+    this.todTimer += dt;
+    if (this.todTimer < 500) return;
+    this.todTimer = 0;
+    for (const r of this.wildlife?.roamers ?? []) r.rig.setShadow(sh.dx, sh.stretch, sh.alpha);
+    // water picks up the sky: warm at golden hour, silver-blue under the moon
+    const L = this.lighting.current;
+    const tint = L.stars > 0.5 ? 0xbfd0ff : L.warmth > 0.5 ? 0xffd9a0 : 0xffffff;
+    for (const s of this.shimmer) s.setTint(tint);
+    for (const g of this.nightGlows) g.setAlpha(Math.max(0, L.stars - 0.3) * 0.65);
+    const ph = phaseOf(st.world.hour);
+    if (this.lastPhase && ph !== this.lastPhase && !this.cutscene && !ui.dialogueOpen) {
+      const b = pickBark(ph, st);
+      if (b) {
+        ui.bark(b.speaker, b.text);
+        st.story.flags[`bark:${b.id}`] = true;
+        st.story.flags.lastBark = b.id;
+        (b.speaker === 'neilu' ? this.pair.neilu : this.pair.cosmica).setExpression('smile');
+      }
+    }
+    this.lastPhase = ph;
+  }
+
   /** Trees/buildings in front of the couple (or companion) go translucent. */
   private fadeOccluders() {
     const px = this.pair.x, py = this.pair.y;
@@ -330,6 +384,11 @@ export class WorldScene extends Phaser.Scene {
         this.tallProps.push(img);
       }
       if (p.type === 'hut') this.tallProps.push(img);
+      if (p.type === 'glowShroom') {
+        // shines above the night darkness, like the lantern
+        this.nightGlows.push(this.add.image(p.x, p.y - 6, 'softGlow').setBlendMode(Phaser.BlendModes.ADD)
+          .setTint(0x9fe0c8).setScale(0.3).setAlpha(0).setDepth(9005));
+      }
       if (p.type === 'reeds') this.wind.add(img, 0.14);
       if (p.interact) {
         this.interactions.add({
@@ -347,8 +406,22 @@ export class WorldScene extends Phaser.Scene {
         const img = this.add.image(pt.x, pt.y, s.variants === 1 ? s.type : `${s.type}${pt.variant}`)
           .setOrigin(0.5, 1).setScale(INV * pt.scale).setDepth(pt.y);
         if (s.sway) this.wind.add(img, s.type === 'lily' ? 0.12 : 0.16);
+        this.scatterImgs.push(img);
       }
     }
+  }
+
+  /** Gently tuck away flowers/grass under a blanket or chairs; returns them for restoring. */
+  clearScatter(x: number, y: number, rx: number, ry: number) {
+    const hidden: Phaser.GameObjects.Image[] = [];
+    for (const img of this.scatterImgs) {
+      const dx = (img.x - x) / rx, dy = (img.y - y) / ry;
+      if (dx * dx + dy * dy <= 1 && img.visible) {
+        img.setVisible(false);
+        hidden.push(img);
+      }
+    }
+    return hidden;
   }
 
   private buildFog(x: number, y: number) {
@@ -394,6 +467,7 @@ export class WorldScene extends Phaser.Scene {
         const y = w.y + (rng() - 0.5) * w.ry * 1.2;
         const s = this.add.image(x, y, 'softGlow').setBlendMode(Phaser.BlendModes.ADD)
           .setScale(0.5, 0.06).setAlpha(0).setDepth(flatDepth(y) + 0.5);
+        this.shimmer.push(s);
         this.tweens.add({
           targets: s, alpha: { from: 0, to: 0.35 }, x: x + 14, duration: 2200 + rng() * 1800,
           yoyo: true, repeat: -1, delay: rng() * 3000, ease: 'Sine.easeInOut',
@@ -466,6 +540,10 @@ export class WorldScene extends Phaser.Scene {
       this.rest.autoPack();
       ui.toast('Neilu folds the chairs and tucks them under his arm.', 2400);
     }
+    if (session.state.camp) {
+      this.camp.autoPack();
+      ui.toast('They pack up camp and carry it along.', 2400);
+    }
     const st = session.state;
     st.world.regionId = e.to;
     st.world.x = e.arrive.x;
@@ -523,6 +601,8 @@ export class WorldScene extends Phaser.Scene {
     this.wind.update(time, this.cameras.main.worldView, rm);
     this.lighting.update(st.world.hour, time);
     if (this.rest.placing) this.rest.updateGhost();
+    this.camp.update(time);
+    this.applyTimeOfDay(dt);
     if (this.fallsSprite) this.fallsSprite.tilePositionY -= dt * (rm ? 0.05 : 0.35);
     if (this.cutscene) this.interactions.update(-99999, -99999, time, rm);
     else this.interactions.update(this.pair.x, this.pair.y, time, rm);

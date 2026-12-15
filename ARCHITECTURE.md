@@ -74,4 +74,12 @@ tests/          Vitest specs for core/world
 - CharacterRig: `lean` and `headShift` for affectionate poses.
 - WorldScene: animated waterfall (TileSprite), canopy light, occluder fading for tall props, flat-prop depth band `flatDepth(y)`.
 
+## Added in Phase 05
+- `core/Sky.ts`: `shadowAt(hour)`, `sleepPlan(hour)`, `WAKE_HOUR` (pure, tested).
+- `data/constellations.ts` (+ wishes), `data/barks.ts` (`pickBark`).
+- `systems/CampController.ts`: one-click setup (findRestSpot → walk → unpack), camp menu, `timeLapse(toHour, ms)`, sleep, pack/auto-pack, lantern glow above darkness.
+- `scenes/StarsScene.ts`: launched over a paused WorldScene; constellations by tapping, shooting-star wishes. Remember: interactive hit areas are in texture-frame pixels (2× textures → double the coordinates).
+- WorldScene `applyTimeOfDay`: shadows on rigs, water tint, night glows, barks on phase change; `clearScatter()` hides flowers under camp/chairs.
+- CharacterRig: `sitGround` pose; rigs `setShadow()`.
+
 ## Planned systems (later phases) Inventory + chairs (04), Camp (05), Investigation engine (06–07), Garden + crafting (08), Incidents + rest activities (09), Cinematic sequencer (02, extended in 10).

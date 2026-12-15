@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene } from './scenes/WorldScene';
+import { StarsScene } from './scenes/StarsScene';
 import { ui } from './ui/Hud';
 
 ui.mount();
@@ -16,7 +17,7 @@ const game = new Phaser.Game({
   },
   render: { antialias: true, pixelArt: false, roundPixels: false },
   input: { activePointers: 2 },
-  scene: [BootScene, WorldScene],
+  scene: [BootScene, WorldScene, StarsScene],
 });
 
 // Test hook: lets automated checks step the game when the tab is in the background.

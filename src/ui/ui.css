@@ -474,4 +474,38 @@ body.cinematic #game canvas { cursor: default; }
   .action-menu { top: auto; bottom: calc(16px + var(--safe-b)); transform: none; left: 14px; right: 14px; width: auto; }
 }
 
+.stars-exit {
+  position: absolute;
+  top: calc(16px + var(--safe-t));
+  right: 16px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(250, 246, 236, 0.6);
+  background: rgba(10, 16, 32, 0.5);
+  color: var(--paper);
+  font-family: var(--serif);
+  backdrop-filter: blur(4px);
+}
+
+.bark {
+  position: absolute;
+  left: 16px;
+  bottom: calc(96px + var(--safe-b));
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: 16px 16px 16px 4px;
+  background: rgba(250, 246, 236, 0.9);
+  box-shadow: 0 6px 22px rgba(15, 26, 20, 0.25);
+  font-size: 0.95em;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  pointer-events: none !important;
+}
+.bark.show { opacity: 1; transform: translateY(0); }
+.bark b { font-family: var(--serif); color: var(--forest); margin-right: 6px; }
+
+.camp-btn svg { width: 22px; height: 22px; }
+
 .reduced-motion * { transition: none !important; animation: none !important; }

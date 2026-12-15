@@ -104,9 +104,26 @@
 | Mistfalls: chairs refused by the pool, accepted at viewpoint | PASS |
 | Flat props drawn under the ground near the top of maps (bridge missing) | FAIL → flat depth band → PASS |
 
+## Phase 05 (2026-12-15)
+
+### Automated, 61 passing (+10)
+- sky.test.ts: shadows west in the morning, east in the evening, short at noon, faint at night, smooth; sleep plans (late evening → next day 06:24, small hours → same day, afternoon → full night); constellations (≥6, valid lines/stars in 0..1, stories, no ending spoilers); barks (place-specific chosen, no immediate repeat).
+
+### Browser
+| Check | Result |
+|---|---|
+| Camp button → spot found, tent/blanket/lantern unpack, conversation, camp menu | PASS |
+| Lilies poking through the blanket | FAIL → flowers tucked away under camp/chairs → PASS |
+| Stargazing opens (world paused), intro conversation with companion line | PASS |
+| Tapping stars did nothing | FAIL → hit area was offset for 2× textures → PASS (Two Lanterns found by real clicks, golden line drawn, story + lines) |
+| Silhouettes too small | FAIL → enlarged with moonlit rim → PASS |
+| Sleep: goodnight, lying under blanket, companion asleep, time-lapse, wake lines, day advances | PASS |
+| Golden-hour bark in the lily field | PASS |
+| Mushroom ring at night: night version of the conversation | PASS |
+| Ring glow muted by darkness | FAIL → additive glow above darkness → PASS (softened) |
+
 ### Not yet tested
 - Settings text-size slider, new music/nature toggles by clicking.
-- Fairy ring at night in the browser.
 - Every one of the 14 abilities in the browser (2 done there; all 14 covered by unit tests on data + shared code path).
 - Real-time wind/particle smoothness in a foreground tab.
 - Touch input on a physical device.

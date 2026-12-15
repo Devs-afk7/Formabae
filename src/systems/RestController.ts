@@ -39,6 +39,7 @@ export class RestController {
   private ghost?: Phaser.GameObjects.Image;
   private chairs?: Phaser.GameObjects.Image;
   private chairsFront?: Phaser.GameObjects.Image;
+  private tucked: Phaser.GameObjects.Image[] = [];
   private valid = false;
   sitting = false;
   private leaning = false;
@@ -127,6 +128,7 @@ export class RestController {
     const sc = this.scene;
     this.chairs = sc.add.image(x, y, 'chairs').setOrigin(0.5, 1).setScale(animate ? 0 : INV, INV).setDepth(y - 1);
     this.chairsFront = sc.add.image(x, y, 'chairsFront').setOrigin(0.5, 1).setScale(animate ? 0 : INV, INV).setDepth(y + 3);
+    this.tucked = sc.clearScatter(x, y - 4, 52, 22);
     if (animate) {
       audio.tap();
       sc.tweens.add({ targets: [this.chairs, this.chairsFront], scaleX: INV, duration: session.state.settings.reducedMotion ? 1 : 450, ease: 'Back.easeOut' });
@@ -345,6 +347,8 @@ export class RestController {
       await sc.director.tween({ targets: [c, this.chairsFront], scaleX: 0, duration: 350, ease: 'Back.easeIn' });
       c.destroy();
       this.chairsFront?.destroy();
+      this.tucked.forEach((t) => t.setVisible(true));
+      this.tucked = [];
       this.chairs = undefined;
       this.chairsFront = undefined;
     }

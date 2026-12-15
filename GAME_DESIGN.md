@@ -22,6 +22,14 @@ Recurring: Cosmica "K herya?" → Neilu, shyly smiling: "Kei haina."
 Vocabulary: Cosmilu, Cosmo, Heeru, Meownie Coonie, Chup, Stewpid, Golden Retriever.
 Investigation rhythm: Neilu discovers → proposes something ridiculous → Cosmica: "U dumb. Chup." → she finds the real detail → the player carries out her plan → a meaningful discovery. Neilu is sometimes genuinely right.
 
+## Phase 05 content: day, night and camping
+- **Time**: one in-game day ≈ 24 real minutes (can be paused in settings). Light, sky, shadows (sun from the east in the morning, west in the evening; faint moonlight at night), water colour, wildlife sleep/wake, sounds (birds/crickets), what they say and some discoveries all follow the clock.
+- **Little spoken lines** when the light changes ("Golden hour. Your favourite.", "Fireflies! Cosmilu, fireflies!"), place-specific when possible, never blocking, never repeated back to back.
+- **"Set up our little camp"** (tent button, C, or the bag): finds a flat spot nearby, walks there, Neilu unpacks (tent with bunting, plaid blanket, lantern, a tin of tea); the companion comes over. Camp stays where it is until packed (or they leave the area).
+- **At camp**: sit on the blanket and talk · lie back and look at the stars (by day: wait for them, with a time-lapse to dusk) · sleep until morning · play with the companion · leave camp up and wander · pack up.
+- **Stargazing**: a full-screen sky (Milky Way, moon, twinkling stars, horizon with lily silhouettes, the two of them and their companion lying on the blanket). Tap a constellation's stars to reveal it: Orion, Cassiopeia, the Big Dipper, Lyra, Cygnus, and *the Two Lanterns*: two close stars joined by a thread, on no map they know. Tap shooting stars to make wishes. No score, no timer.
+- **Sleeping**: goodnight lines, they lie together under the blanket, the companion curls up at their feet, the night passes in a time-lapse to dawn with birdsong; varied wake-up talk. No penalty for not sleeping.
+
 ## Phase 04 content: the wider world and the folding chairs
 - **World so far** (walk off an edge to continue; every region can be revisited): First Lily Field → Willowbrook Trail → Meadow Sanctuary → the Wildwood → Mistfalls → (old rails east to the station: the case begins in Phase 06).
 - **Wildwood**: dense pines and old oaks, drifting dappled light. A mossy survey post: "HOLLOWMERE — 2 MILES — EAST… if it's still there" (first naming of the vanished settlement). A deer track to a hidden clearing with a mushroom ring: ordinary by day; after dark it glows and shows the two-stars symbol pressed into the moss. A moss hollow to rest in.

@@ -26,7 +26,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 
 const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg>';
 const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 14.6A7 7 0 0 1 15.5 3.5z" fill="currentColor"/></svg>';
-const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 4.6-.1-2.4 2-1.6-2-3.4-2.4.8a8 8 0 0 0-2.1-1.2L15.2 3h-4l-.5 2.5c-.8.3-1.5.7-2.1 1.2l-2.4-.8-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-.8c.6.5 1.3.9 2.1 1.2l.5 2.5h4l.5-2.5c.8-.3 1.5-.7 2.1-1.2l2.4.8 2-3.4z"/></svg>';
+const TENT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.6 19.5a1 1 0 0 0 .9 1.5h17a1 1 0 0 0 .9-1.5zM12 8l5.6 10H14l-2-4-2 4H6.4z"/></svg>';
+const GEAR ='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 4.6-.1-2.4 2-1.6-2-3.4-2.4.8a8 8 0 0 0-2.1-1.2L15.2 3h-4l-.5 2.5c-.8.3-1.5.7-2.1 1.2l-2.4-.8-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-.8c.6.5 1.3.9 2.1 1.2l.5 2.5h4l.5-2.5c.8-.3 1.5-.7 2.1-1.2l2.4.8 2-3.4z"/></svg>';
 
 export interface ConversationHooks {
   /** called every time a node appears, with its resolved text/expression */
@@ -61,6 +62,21 @@ class Hud {
   bag!: BagPanel;
   placement!: PlacementBar;
   menu!: ActionMenu;
+  campBtn!: HTMLElement;
+  onCamp: () => void = () => {};
+  private barkEl!: HTMLElement;
+  private barkTimer: number | null = null;
+
+  /** A short spoken line that floats up and fades; never blocks play. */
+  bark(speaker: 'cosmica' | 'neilu', text: string, ms = 4200) {
+    if (this.cinematic || !this.dialogue.hidden) return;
+    this.barkEl.innerHTML = '';
+    const b = el('b', '', NAMES[speaker]);
+    this.barkEl.append(b, document.createTextNode(text));
+    this.barkEl.classList.add('show');
+    if (this.barkTimer) window.clearTimeout(this.barkTimer);
+    this.barkTimer = window.setTimeout(() => this.barkEl.classList.remove('show'), ms);
+  }
 
   mount() {
     this.root = document.getElementById('ui-root')!;
@@ -124,6 +140,14 @@ class Hud {
     this.badge = new CompanionBadge(this.root);
     this.animalCard = new AnimalCard(this.root);
     this.bag = new BagPanel(this.root, this.hudTop);
+    this.campBtn = el('button', 'icon-btn camp-btn');
+    this.campBtn.innerHTML = TENT;
+    this.campBtn.setAttribute('aria-label', 'Set up our little camp (C)');
+    this.campBtn.title = 'Set up our little camp';
+    this.campBtn.onclick = () => this.onCamp();
+    this.hudTop.insertBefore(this.campBtn, this.hudTop.lastChild);
+    this.barkEl = el('div', 'bark');
+    this.root.append(this.barkEl);
     this.placement = new PlacementBar(this.root);
     this.menu = new ActionMenu(this.root);
     this.root.append(this.dialogue, this.toastEl, this.title, this.settings);

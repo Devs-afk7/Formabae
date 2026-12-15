@@ -1,6 +1,6 @@
 # Project State — The Atlas of Elsewhere
 
-**Current phase:** 04 complete → next: **Phase 05 (Day/night integration, campsite, camping interactions)**
+**Current phase:** 05 complete → next: **Phase 06 (Detective engine, Case 001 chapters 1–2, teamwork)**
 **Last updated:** 2026-12-15
 
 Requirements: `docs/BRIEF.md` (verbatim user brief). Design decisions: `docs/superpowers/specs/2026-12-15-atlas-of-elsewhere-design.md`.
@@ -21,7 +21,7 @@ Dev-only helpers: `[` / `]` shift the hour; `window.__atlas` (session, scene, au
 | 02 | Title, opening lily field cinematic, meeting, dialogue engine, audio, second region | COMPLETE |
 | 03 | Wildlife sanctuary, 14 animals, powers, companion selection | COMPLETE |
 | 04 | Connected world, portable inventory, foldable chairs | COMPLETE |
-| 05 | Day/night integration, campsite, camping interactions | NOT STARTED |
+| 05 | Day/night integration, campsite, camping interactions (+ stargazing & sleeping, pulled forward from 09) | COMPLETE |
 | 06 | Detective engine, chapters 1–2, teamwork | NOT STARTED |
 | 07 | Chapters 3–6, branching, alternative conclusions | NOT STARTED |
 | 08 | Lily garden: sow, grow, pick, craft, keepsakes | NOT STARTED |
@@ -76,6 +76,16 @@ Statuses: NOT STARTED · IN PROGRESS · IMPLEMENTED · VERIFIED · INTEGRATED
 | Chairs persist where placed; auto-packed when leaving the region | VERIFIED (persist) / IMPLEMENTED (auto-pack) | |
 | Contextual chair talks (place, time, companion, progress), each once | VERIFIED | golden-hour talk chosen at 17.6 h |
 | Trees/buildings fade when the couple is behind them | VERIFIED | |
+| Shadows follow sun/moon (direction, length, strength) | IMPLEMENTED | unit-tested maths; subtle on screen |
+| Water shimmer tinted by time (gold at golden hour, silver at night) | IMPLEMENTED | |
+| Night glows (lantern, glowing mushrooms) shine above the darkness | VERIFIED | |
+| Time-of-day spoken lines (barks), place-specific first, no repeats | VERIFIED | "The lilies are glowing." at golden hour in the field |
+| One-click camp (button, C key, bag): finds a flat spot, walks there, unpacks tent/blanket/lantern/tea, companion joins | VERIFIED | |
+| Camp menu: sit & talk, stars (or wait for them), sleep, play with companion, leave up, pack | VERIFIED | |
+| Stargazing scene: Milky Way, moon, twinkle, 6 constellations by tapping, shooting-star wishes, silhouettes | VERIFIED | Two Lanterns found by real clicks; tap hit-area bug fixed |
+| Sleeping: lie down under the blanket, companion sleeps, time-lapse to 06:24 next day, wake-up talk | VERIFIED | day 1 → 2 → 3 |
+| Camp persists in region; auto-packed when leaving | VERIFIED (persist) / IMPLEMENTED (auto-pack) | |
+| Flowers tucked away under camp/chairs | VERIFIED | |
 
 ## Story flags in use
 openingDone, openingTone (warm/tease/kherya), openingTheory (dumb/sweet), softStart, keiHaina, hasBenchPhoto, carvingReaction (wonder/skeptic), sawBlankSign, foundCompass, reachedBrook, sanctuaryOpen, sanctuaryArrived, readLedger, companionChosen, companionLocked, companionWas:<id>, pet:/fed:/played:/fact:<id> (counts), spotBy:<spot> (which gift solved it), spotSeen:<spot>.

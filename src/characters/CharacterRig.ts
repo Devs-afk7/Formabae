@@ -4,7 +4,7 @@ import { PART, key, torsoSize } from '../render/characterArt';
 import { TEX } from '../render/palette';
 
 export type Facing = 'down' | 'up' | 'left' | 'right';
-export type Pose = 'stand' | 'walk' | 'sit' | 'crouch' | 'lie';
+export type Pose = 'stand' | 'walk' | 'sit' | 'sitGround' | 'crouch' | 'lie';
 
 const INV = 1 / TEX;
 
@@ -156,6 +156,13 @@ export class CharacterRig extends Phaser.GameObjects.Container {
         bob = rm ? 0 : Math.sin(this.phase) * 0.3;
         break;
       }
+      case 'sitGround': {
+        this.phase += t * 1.2;
+        bodyY = 25;
+        legScale = 0.22;
+        bob = rm ? 0 : Math.sin(this.phase) * 0.3;
+        break;
+      }
       case 'crouch': {
         bodyY = 9;
         legScale = 0.72;
@@ -173,7 +180,7 @@ export class CharacterRig extends Phaser.GameObjects.Container {
     this.legR.rotation = -legSwing;
     this.legL.scaleY = this.legR.scaleY = INV * legScale;
     this.legL.y = this.legR.y = RIG.hipY + bodyY * 1;
-    if (this.pose === 'sit') {
+    if (this.pose === 'sit' || this.pose === 'sitGround') {
       // knees forward: splay feet a touch
       this.legL.rotation = 0.12;
       this.legR.rotation = -0.12;
@@ -187,6 +194,13 @@ export class CharacterRig extends Phaser.GameObjects.Container {
     this.armL.scaleY = INV * this.armStretch.L;
     this.armR.scaleY = INV * this.armStretch.R;
     this.head.rotation = Phaser.Math.Linear(this.head.rotation, this.headTilt, 0.12);
+  }
+
+  /** sun/moon-driven shadow: offset, stretch and darkness */
+  setShadow(dx: number, stretch: number, alpha: number) {
+    this.shadow.x = dx * 0.5;
+    this.shadow.scaleX = stretch * (this.pose === 'lie' ? 1.8 : 1);
+    this.shadow.fillAlpha = alpha * 1.6;
   }
 
   /** world-space shoulder point for an arm, accounting for body offset & scale */
