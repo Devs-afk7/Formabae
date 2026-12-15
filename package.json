@@ -1,0 +1,22 @@
+{
+  "name": "atlas-of-elsewhere",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser adventure made for Cosmica.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}
