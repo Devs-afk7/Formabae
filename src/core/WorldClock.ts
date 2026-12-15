@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Pure time-of-day maths. Rendering reads `lightingAt(hour)` every frame,
  * so light changes continuously instead of swapping static backgrounds.
  */
@@ -51,9 +51,9 @@ const KEYS: Key[] = [
   { h: 6, tint: 0xd9b7b3, darkness: 0.3, skyTop: 0x5f7aa6, skyBottom: 0xf2c3a6, warmth: 0.45, stars: 0.15 },
   { h: 8, tint: 0xfff4e6, darkness: 0.06, skyTop: 0x8fb3cf, skyBottom: 0xe9efe4, warmth: 0.1, stars: 0 },
   { h: 12.5, tint: 0xffffff, darkness: 0, skyTop: 0x7fa9c6, skyBottom: 0xe6efe8, warmth: 0, stars: 0 },
-  { h: 16, tint: 0xfff0d6, darkness: 0.03, skyTop: 0x88a9c0, skyBottom: 0xf3e6c8, warmth: 0.35, stars: 0 },
-  { h: 17.5, tint: 0xffd9a0, darkness: 0.08, skyTop: 0x9aa9bf, skyBottom: 0xf6c98a, warmth: 0.85, stars: 0 },
-  { h: 18.6, tint: 0xf0a882, darkness: 0.22, skyTop: 0x6b6f9a, skyBottom: 0xf0a37a, warmth: 1, stars: 0.05 },
+  { h: 16, tint: 0xfff4e2, darkness: 0.03, skyTop: 0x88a9c0, skyBottom: 0xf3e6c8, warmth: 0.35, stars: 0 },
+  { h: 17.5, tint: 0xffe6bd, darkness: 0.08, skyTop: 0x9aa9bf, skyBottom: 0xf6c98a, warmth: 0.85, stars: 0 },
+  { h: 18.6, tint: 0xf6bfa0, darkness: 0.22, skyTop: 0x6b6f9a, skyBottom: 0xf0a37a, warmth: 1, stars: 0.05 },
   { h: 20, tint: 0x8a86ad, darkness: 0.48, skyTop: 0x262c55, skyBottom: 0x6e5f86, warmth: 0.25, stars: 0.55 },
   { h: 22, tint: 0x606e95, darkness: 0.66, skyTop: 0x0f1830, skyBottom: 0x26324f, warmth: 0, stars: 0.95 },
 ];
@@ -89,5 +89,5 @@ export function lightingAt(hour: number): Lighting {
   };
 }
 
-/** How many in-game hours pass per real second while time flows. 1 day ≈ 24 min. */
+/** How many in-game hours pass per real second while time flows. 1 day is about 24 min. */
 export const HOURS_PER_SECOND = 1 / 60;

@@ -44,6 +44,25 @@ export interface RegionDef {
   noRestZones?: Shape[];
   outdoor?: boolean;
   ambience?: string;
+  /** y where the painted distant landscape ends and ground begins */
+  horizon?: number;
+  seed?: number;
+  paths?: { points: [number, number][]; width: number }[];
+  water?: { x: number; y: number; rx: number; ry: number }[];
+  scatter?: ScatterDef[];
+}
+
+export interface ScatterDef {
+  type: string; // texture prefix, e.g. 'lily' -> lily0..lily{variants-1}
+  variants: number;
+  count: number;
+  seed: number;
+  area?: { x: number; y: number; w: number; h: number };
+  scale?: [number, number];
+  /** keep this far from paths (px) */
+  pathClearance?: number;
+  /** optional density mask: return 0..1 chance to keep */
+  sway?: boolean;
 }
 
 const EDGE = 8;
@@ -79,6 +98,48 @@ export function nearestWalkable(r: RegionDef, x: number, y: number): { x: number
     if (best) return best;
   }
   return { ...r.spawn };
+}
+
+function distToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** Distance from a point to the nearest footpath centre-line (Infinity if none). */
+export function distToPaths(r: RegionDef, x: number, y: number): number {
+  let best = Infinity;
+  for (const p of r.paths ?? []) {
+    for (let i = 0; i < p.points.length - 1; i++) {
+      const [ax, ay] = p.points[i];
+      const [bx, by] = p.points[i + 1];
+      best = Math.min(best, distToSegment(x, y, ax, ay, bx, by) - p.width / 2);
+    }
+  }
+  return best;
+}
+
+/** Deterministic placements for a scatter rule; skips blockers, paths and exits. */
+export function scatterPoints(
+  r: RegionDef,
+  s: ScatterDef,
+  rng: () => number,
+): { x: number; y: number; variant: number; scale: number }[] {
+  const area = s.area ?? { x: 0, y: r.horizon ?? 0, w: r.width, h: r.height - (r.horizon ?? 0) };
+  const out: { x: number; y: number; variant: number; scale: number }[] = [];
+  let tries = 0;
+  while (out.length < s.count && tries < s.count * 6) {
+    tries++;
+    const x = area.x + rng() * area.w;
+    const y = area.y + rng() * area.h;
+    const variant = Math.floor(rng() * s.variants);
+    const sc = s.scale ? s.scale[0] + rng() * (s.scale[1] - s.scale[0]) : 1;
+    if (!isWalkable(r, x, y)) continue;
+    if (distToPaths(r, x, y) < (s.pathClearance ?? 0)) continue;
+    out.push({ x, y, variant, scale: sc });
+  }
+  return out;
 }
 
 /** Walk-step resolution: try full move, then axis-separated slides along blockers. */

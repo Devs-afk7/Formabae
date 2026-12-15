@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isWalkable, nearestWalkable, type RegionDef } from '../src/world/Region';
+import { isWalkable, nearestWalkable, scatterPoints, distToPaths, type RegionDef } from '../src/world/Region';
+import { mulberry32 } from '../src/core/rng';
 
 const region: RegionDef = {
   id: 't',
@@ -35,5 +36,21 @@ describe('Region walkability', () => {
   });
   it('nearestWalkable keeps a walkable point unchanged', () => {
     expect(nearestWalkable(region, 100, 600)).toEqual({ x: 100, y: 600 });
+  });
+});
+
+describe('scatterPoints', () => {
+  const withPath: RegionDef = { ...region, paths: [{ points: [[0, 700], [1000, 700]], width: 40 }] };
+  const rule = { type: 'lily', variants: 3, count: 300, seed: 1, pathClearance: 10 };
+  it('never places props in water, walls or on the path', () => {
+    const pts = scatterPoints(withPath, rule, mulberry32(7));
+    expect(pts.length).toBeGreaterThan(200);
+    for (const p of pts) {
+      expect(isWalkable(withPath, p.x, p.y)).toBe(true);
+      expect(distToPaths(withPath, p.x, p.y)).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it('is deterministic for a seed', () => {
+    expect(scatterPoints(withPath, rule, mulberry32(3))).toEqual(scatterPoints(withPath, rule, mulberry32(3)));
   });
 });
